@@ -1,0 +1,3572 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Giám sát Độ rung Tay &amp; Chân</title>
+  <meta
+    name="description"
+    content="Bảng điều khiển giám sát độ rung thời gian thực cho cả hai tay và hai chân. Theo dõi gia tốc, ngưỡng an toàn và lịch sử từng chi."
+  />
+  <link rel="icon" href="./favicon.ico" type="image/x-icon" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
+  <link
+    rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap"
+  />
+  <style>
+    :root {
+      --radius: 0.625rem;
+      --background: oklch(0.985 0.003 247.858);
+      --foreground: oklch(0.145 0.035 264.695);
+      --card: oklch(1 0 0);
+      --card-foreground: oklch(0.145 0.035 264.695);
+      --primary: oklch(0.208 0.042 265.755);
+      --primary-foreground: oklch(0.984 0.003 247.858);
+      --secondary: oklch(0.968 0.007 247.896);
+      --secondary-foreground: oklch(0.208 0.042 265.755);
+      --muted: oklch(0.945 0.006 247.896);
+      --muted-foreground: oklch(0.508 0.045 257.417);
+      --accent: oklch(0.968 0.007 247.896);
+      --accent-foreground: oklch(0.208 0.042 265.755);
+      --border: oklch(0.91 0.012 255.508);
+      --input: oklch(0.91 0.012 255.508);
+      --ring: oklch(0.704 0.04 256.788);
+      --sidebar: oklch(0.984 0.003 247.858);
+      --sidebar-foreground: oklch(0.129 0.042 264.695);
+      --sidebar-accent: oklch(0.968 0.007 247.896);
+      --sidebar-accent-foreground: oklch(0.208 0.042 265.755);
+      --sidebar-border: oklch(0.929 0.013 255.508);
+      --safe: oklch(0.65 0.15 174.5);
+      --safe-soft: oklch(0.65 0.15 174.5 / 12%);
+      --safe-foreground: oklch(0.984 0.003 247.858);
+      --warning: oklch(0.76 0.16 80.9);
+      --warning-soft: oklch(0.76 0.16 80.9 / 12%);
+      --warning-foreground: oklch(0.2 0.02 80.9);
+      --danger: oklch(0.59 0.24 27.3);
+      --danger-soft: oklch(0.59 0.24 27.3 / 12%);
+      --danger-foreground: oklch(0.984 0.003 247.858);
+      --gauge-track: oklch(0.85 0.01 255.0);
+      --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", "Menlo", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      border-color: var(--border);
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--background);
+      color: var(--foreground);
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input {
+      font-family: inherit;
+    }
+
+    /* App Layout */
+    .app-shell {
+      display: flex;
+      min-height: 100vh;
+      width: 100%;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: 16rem;
+      background-color: var(--sidebar);
+      color: var(--sidebar-foreground);
+      border-right: 1px solid var(--sidebar-border);
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+      transition: width 0.2s ease;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      z-index: 20;
+    }
+
+    .sidebar.collapsed {
+      width: 3rem;
+    }
+
+    .sidebar-group {
+      padding: 0.5rem;
+    }
+
+    .sidebar-group-label {
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: oklch(0.129 0.042 264.695 / 70%);
+      padding: 0.375rem 0.5rem;
+      height: 2rem;
+      display: flex;
+      align-items: center;
+      white-space: nowrap;
+      overflow: hidden;
+      transition: opacity 0.15s ease;
+    }
+
+    .sidebar.collapsed .sidebar-group-label {
+      opacity: 0;
+      height: 0;
+      padding: 0;
+    }
+
+    .sidebar-menu {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+
+    .sidebar-link {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      width: 100%;
+      padding: 0.5rem;
+      border-radius: 0.375rem;
+      font-size: 0.875rem;
+      color: var(--sidebar-foreground);
+      text-decoration: none;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      text-align: left;
+      white-space: nowrap;
+      overflow: hidden;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .sidebar.collapsed .sidebar-link {
+      justify-content: center;
+      padding: 0.5rem 0;
+    }
+
+    .sidebar.collapsed .sidebar-link span {
+      display: none;
+    }
+
+    .sidebar-link:hover {
+      background-color: var(--sidebar-accent);
+      color: var(--sidebar-accent-foreground);
+    }
+
+    .sidebar-link.active {
+      background-color: var(--sidebar-accent);
+      color: var(--sidebar-accent-foreground);
+      font-weight: 500;
+    }
+
+    .sidebar-link svg {
+      width: 1rem;
+      height: 1rem;
+      flex-shrink: 0;
+    }
+
+    /* Main Column */
+    .main-column {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .topbar {
+      height: 3rem;
+      display: flex;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      background-color: var(--background);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      padding: 0 0.5rem;
+    }
+
+    .sidebar-trigger {
+      width: 1.75rem;
+      height: 1.75rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 0.375rem;
+      border: none;
+      background: transparent;
+      color: var(--foreground);
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+
+    .sidebar-trigger:hover {
+      background-color: var(--accent);
+    }
+
+    .sidebar-trigger svg {
+      width: 1rem;
+      height: 1rem;
+    }
+
+    .page-container {
+      flex: 1;
+      padding: 2rem 1rem;
+    }
+
+    @media (min-width: 768px) {
+      .page-container {
+        padding: 3rem 2rem;
+      }
+    }
+
+    .content-max {
+      max-width: 80rem;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    .chat-max {
+      max-width: 48rem;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+      height: calc(100vh - 7rem);
+    }
+
+    /* Page Header */
+    .page-header {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    @media (min-width: 640px) {
+      .page-header.split {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+      }
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .brand-icon {
+      width: 2.5rem;
+      height: 2.5rem;
+      border-radius: 0.75rem;
+      background-color: var(--primary);
+      color: var(--primary-foreground);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand-icon svg {
+      width: 1.25rem;
+      height: 1.25rem;
+    }
+
+    .page-title {
+      font-size: 1.5rem;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      color: var(--foreground);
+      line-height: 2rem;
+    }
+
+    .page-subtitle {
+      font-size: 0.875rem;
+      color: var(--muted-foreground);
+      line-height: 1.25rem;
+    }
+
+    /* Connection Status Card */
+    .conn-card {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      border-radius: 1rem;
+      border: 1px solid var(--border);
+      background-color: var(--card);
+      padding: 1rem;
+    }
+
+    @media (min-width: 640px) {
+      .conn-card {
+        min-width: 380px;
+      }
+    }
+
+    .conn-icon {
+      width: 2.5rem;
+      height: 2.5rem;
+      border-radius: 9999px;
+      background-color: var(--muted);
+      color: var(--muted-foreground);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .conn-icon svg {
+      width: 1.25rem;
+      height: 1.25rem;
+    }
+
+    .conn-body {
+      flex: 1;
+    }
+
+    .conn-title {
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--card-foreground);
+    }
+
+    .conn-desc {
+      font-size: 0.75rem;
+      color: var(--muted-foreground);
+      margin-top: 0.125rem;
+    }
+
+    .conn-plug {
+      width: 1rem;
+      height: 1rem;
+      color: var(--muted-foreground);
+      flex-shrink: 0;
+    }
+
+    /* Thresholds + Controls Row */
+    .top-grid {
+      display: grid;
+      gap: 1.5rem;
+    }
+
+    @media (min-width: 1024px) {
+      .top-grid {
+        grid-template-columns: 1fr auto;
+      }
+    }
+
+    .card {
+      border-radius: 1rem;
+      border: 1px solid var(--border);
+      background-color: var(--card);
+      padding: 1.25rem;
+    }
+
+    .card-heading {
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--card-foreground);
+      margin-bottom: 0.75rem;
+    }
+
+    .thresholds-grid {
+      display: grid;
+      gap: 0.75rem;
+    }
+
+    @media (min-width: 640px) {
+      .thresholds-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+
+    .thresholds-grid > * {
+      min-width: 0;
+    }
+
+    .info-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .threshold-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.875rem;
+    }
+
+    .threshold-label {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      color: var(--muted-foreground);
+    }
+
+    .dot {
+      width: 0.5rem;
+      height: 0.5rem;
+      border-radius: 9999px;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    .dot-safe { background-color: var(--safe); }
+    .dot-warning { background-color: var(--warning); }
+    .dot-danger { background-color: var(--danger); }
+
+    .threshold-val {
+      font-family: var(--font-mono);
+      color: var(--card-foreground);
+    }
+
+    /* Controls */
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      border-radius: 0.5rem;
+      padding: 0.5rem 1rem;
+      font-size: 0.875rem;
+      font-weight: 500;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: opacity 0.15s ease, background-color 0.15s ease;
+    }
+
+    .btn svg {
+      width: 1rem;
+      height: 1rem;
+    }
+
+    .btn-warning {
+      background-color: var(--warning);
+      color: var(--warning-foreground);
+    }
+
+    .btn-warning:hover {
+      opacity: 0.9;
+    }
+
+    .btn-safe {
+      background-color: var(--safe);
+      color: var(--safe-foreground);
+    }
+
+    .btn-safe:hover {
+      opacity: 0.9;
+    }
+
+    .btn-outline {
+      border-color: var(--border);
+      background-color: var(--background);
+      color: var(--card-foreground);
+    }
+
+    .btn-outline:hover {
+      background-color: var(--accent);
+    }
+
+    /* Limb Monitor Grid */
+    .limbs-grid {
+      display: grid;
+      gap: 1.5rem;
+    }
+
+    @media (min-width: 1280px) {
+      .limbs-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .limb-card {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      border-radius: 1rem;
+      border: 1px solid var(--border);
+      background-color: var(--card);
+      padding: 1.25rem;
+      cursor: pointer;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+      user-select: none;
+    }
+
+    .limb-card:hover {
+      border-color: var(--ring);
+    }
+
+    .limb-card.selected {
+      border-width: 2px;
+    }
+
+    .limb-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .limb-title-group {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .limb-icon-box {
+      width: 2.25rem;
+      height: 2.25rem;
+      border-radius: 0.5rem;
+      background-color: var(--secondary);
+      color: var(--secondary-foreground);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .limb-icon-box svg {
+      width: 1rem;
+      height: 1rem;
+    }
+
+    .limb-name {
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--card-foreground);
+    }
+
+    .limb-color-dot {
+      width: 0.625rem;
+      height: 0.625rem;
+      border-radius: 9999px;
+      margin-left: 0.25rem;
+    }
+
+    /* Status Badge */
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      border-radius: 9999px;
+      padding: 0.25rem 0.75rem;
+      font-size: 0.875rem;
+      font-weight: 500;
+    }
+
+    .status-badge.normal {
+      background-color: var(--safe-soft);
+      color: var(--safe);
+    }
+
+    .status-badge.elevated {
+      background-color: var(--warning-soft);
+      color: var(--warning);
+    }
+
+    .status-badge.high {
+      background-color: var(--danger-soft);
+      color: var(--danger);
+    }
+
+    .limb-body {
+      display: grid;
+      gap: 1rem;
+    }
+
+    @media (min-width: 640px) {
+      .limb-body {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    /* Vibration Gauge */
+    .gauge-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      border-radius: 1rem;
+      border: 1px solid var(--border);
+      background-color: var(--card);
+      padding: 1.5rem;
+    }
+
+    .gauge-svg-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .gauge-svg {
+      transform: rotate(-90deg);
+      max-width: 100%;
+      height: auto;
+    }
+
+    .gauge-track-circle {
+      stroke: var(--gauge-track);
+    }
+
+    .gauge-fill-circle {
+      transition: stroke-dashoffset 0.7s ease-out, stroke 0.3s ease;
+    }
+
+    .gauge-fill-circle.normal { stroke: var(--safe); }
+    .gauge-fill-circle.elevated { stroke: var(--warning); }
+    .gauge-fill-circle.high { stroke: var(--danger); }
+
+    .gauge-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .gauge-value {
+      font-family: var(--font-mono);
+      font-size: 3.75rem;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      color: var(--card-foreground);
+      line-height: 1;
+    }
+
+    .gauge-unit {
+      margin-top: 0.25rem;
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--muted-foreground);
+    }
+
+    .gauge-footer {
+      margin-top: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--card-foreground);
+    }
+
+    /* Stats Column (Peak / Average) */
+    .stats-col {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.75rem;
+    }
+
+    @media (min-width: 640px) {
+      .stats-col {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .stat-box {
+      border-radius: 0.75rem;
+      border: 1px solid var(--border);
+      background-color: var(--background);
+      padding: 0.75rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .stat-label {
+      font-size: 10px;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted-foreground);
+    }
+
+    .stat-num {
+      margin-top: 0.25rem;
+      font-family: var(--font-mono);
+      font-size: 1.25rem;
+      font-weight: 600;
+      color: var(--card-foreground);
+    }
+
+    .stat-unit {
+      margin-left: 0.25rem;
+      font-size: 0.75rem;
+      font-weight: 400;
+      color: var(--muted-foreground);
+    }
+
+    /* Vibration Chart */
+    .chart-card {
+      display: flex;
+      flex-direction: column;
+      border-radius: 1rem;
+      border: 1px solid var(--border);
+      background-color: var(--card);
+      padding: 1.5rem;
+    }
+
+    .chart-header {
+      margin-bottom: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    @media (min-width: 640px) {
+      .chart-header {
+        flex-direction: row;
+        align-items: flex-start;
+        justify-content: space-between;
+      }
+    }
+
+    .chart-title {
+      font-size: 1.125rem;
+      font-weight: 600;
+      color: var(--card-foreground);
+    }
+
+    .chart-subtitle {
+      font-size: 0.875rem;
+      color: var(--muted-foreground);
+    }
+
+    .highlight-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .highlight-label {
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: var(--muted-foreground);
+    }
+
+    .filter-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.375rem;
+      border-radius: 9999px;
+      border: 1px solid var(--border);
+      background-color: var(--background);
+      color: var(--muted-foreground);
+      padding: 0.25rem 0.625rem;
+      font-size: 0.75rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .filter-pill:hover {
+      background-color: var(--accent);
+      color: var(--accent-foreground);
+    }
+
+    .filter-pill.active {
+      background-color: var(--primary);
+      color: var(--primary-foreground);
+      border-color: transparent;
+    }
+
+    .chart-wrap {
+      position: relative;
+      min-height: 320px;
+      width: 100%;
+    }
+
+    .chart-canvas {
+      width: 100%;
+      height: 300px;
+      display: block;
+    }
+
+    .chart-tooltip {
+      position: absolute;
+      pointer-events: none;
+      background-color: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 0.625rem;
+      padding: 0.625rem 0.75rem;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+      font-size: 0.75rem;
+      color: var(--card-foreground);
+      display: none;
+      z-index: 5;
+      min-width: 150px;
+    }
+
+    .chart-tooltip-time {
+      color: var(--muted-foreground);
+      margin-bottom: 0.375rem;
+      font-weight: 500;
+    }
+
+    .chart-tooltip-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.125rem 0;
+    }
+
+    .chart-legend {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 1rem;
+      margin-top: 0.5rem;
+      font-size: 0.75rem;
+    }
+
+    .chart-legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.375rem;
+    }
+
+    /* Chat View */
+    .chat-box {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      overflow: hidden;
+      border-radius: 1rem;
+      border: 1px solid var(--border);
+      background-color: var(--card);
+    }
+
+    .chat-doctor-bar {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      border-bottom: 1px solid var(--border);
+      padding: 0.75rem 1.25rem;
+    }
+
+    .doctor-avatar {
+      width: 2.25rem;
+      height: 2.25rem;
+      border-radius: 9999px;
+      background-color: var(--safe);
+      color: var(--safe-foreground);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .doctor-avatar svg {
+      width: 1rem;
+      height: 1rem;
+    }
+
+    .doctor-name {
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--card-foreground);
+    }
+
+    .doctor-status {
+      font-size: 0.75rem;
+      color: var(--safe);
+    }
+
+    .chat-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 1rem 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      min-height: 320px;
+    }
+
+    .msg-row {
+      display: flex;
+    }
+
+    .msg-row.user {
+      justify-content: flex-end;
+    }
+
+    .msg-row.doctor {
+      justify-content: flex-start;
+    }
+
+    .msg-bubble {
+      max-width: 75%;
+      border-radius: 1rem;
+      padding: 0.5rem 1rem;
+      font-size: 0.875rem;
+      line-height: 1.4;
+    }
+
+    .msg-row.user .msg-bubble {
+      background-color: var(--primary);
+      color: var(--primary-foreground);
+      border-bottom-right-radius: 0.125rem;
+    }
+
+    .msg-row.doctor .msg-bubble {
+      background-color: var(--muted);
+      color: var(--card-foreground);
+      border-bottom-left-radius: 0.125rem;
+    }
+
+    .msg-time {
+      margin-top: 0.25rem;
+      text-align: right;
+      font-size: 10px;
+      opacity: 0.7;
+    }
+
+    .chat-form {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      border-top: 1px solid var(--border);
+      padding: 1rem;
+    }
+
+    .chat-input {
+      flex: 1;
+      height: 2.25rem;
+      border-radius: 0.375rem;
+      border: 1px solid var(--input);
+      background-color: transparent;
+      padding: 0.25rem 0.75rem;
+      font-size: 0.875rem;
+      color: var(--foreground);
+      outline: none;
+    }
+
+    .chat-input:focus {
+      border-color: var(--ring);
+      box-shadow: 0 0 0 2px oklch(0.704 0.04 256.788 / 25%);
+    }
+
+    .chat-send-btn {
+      width: 2.25rem;
+      height: 2.25rem;
+      border-radius: 0.375rem;
+      border: none;
+      background-color: var(--primary);
+      color: var(--primary-foreground);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: opacity 0.15s ease;
+    }
+
+    .chat-send-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .chat-send-btn svg {
+      width: 1rem;
+      height: 1rem;
+    }
+
+    /* Topbar Auth Controls */
+    .topbar {
+      justify-content: space-between;
+      padding: 0 0.75rem;
+    }
+
+    .topbar-auth {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .topbar-user-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      border-radius: 0.5rem;
+      border: 1px solid var(--border);
+      background-color: var(--card);
+      padding: 0.25rem 0.75rem;
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: var(--card-foreground);
+      cursor: pointer;
+    }
+
+    .topbar-user-btn:hover {
+      background-color: var(--accent);
+    }
+
+    .topbar-avatar {
+      width: 1.25rem;
+      height: 1.25rem;
+      border-radius: 9999px;
+      background-color: var(--primary);
+      color: var(--primary-foreground);
+      font-size: 10px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .topbar-logout-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.375rem;
+      border-radius: 0.5rem;
+      border: 1px solid var(--border);
+      background-color: var(--background);
+      padding: 0.25rem 0.625rem;
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: var(--muted-foreground);
+      cursor: pointer;
+    }
+
+    .topbar-logout-btn:hover {
+      background-color: var(--danger-soft);
+      color: var(--danger);
+    }
+
+    .topbar-login-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.375rem;
+      border-radius: 0.5rem;
+      border: none;
+      background-color: var(--primary);
+      color: var(--primary-foreground);
+      padding: 0.375rem 0.75rem;
+      font-size: 0.75rem;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    /* Account View */
+    .account-max {
+      max-width: 56rem;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    .conn-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      border-radius: 9999px;
+      border: 1px solid var(--border);
+      background-color: var(--card);
+      padding: 0.375rem 0.875rem;
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: var(--card-foreground);
+    }
+
+    .alert-box {
+      display: flex;
+      align-items: center;
+      gap: 0.625rem;
+      border-radius: 0.75rem;
+      padding: 0.75rem 1rem;
+      font-size: 0.875rem;
+      font-weight: 500;
+      border: 1px solid transparent;
+    }
+
+    .alert-box.success {
+      background-color: var(--safe-soft);
+      color: var(--safe);
+      border-color: oklch(0.65 0.15 174.5 / 30%);
+    }
+
+    .alert-box.error {
+      background-color: var(--danger-soft);
+      color: var(--danger);
+      border-color: oklch(0.59 0.24 27.3 / 30%);
+    }
+
+    .auth-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 1rem;
+    }
+
+    .auth-tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      border-radius: 0.5rem;
+      padding: 0.5rem 1rem;
+      font-size: 0.875rem;
+      font-weight: 500;
+      border: none;
+      cursor: pointer;
+      background-color: var(--secondary);
+      color: var(--secondary-foreground);
+    }
+
+    .auth-tab.active {
+      background-color: var(--primary);
+      color: var(--primary-foreground);
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.375rem;
+      margin-bottom: 1rem;
+    }
+
+    .form-label {
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--foreground);
+    }
+
+    .form-input, .form-select {
+      height: 2.25rem;
+      width: 100%;
+      border-radius: 0.375rem;
+      border: 1px solid var(--input);
+      background-color: var(--background);
+      padding: 0.25rem 0.75rem;
+      font-size: 0.875rem;
+      color: var(--foreground);
+      outline: none;
+    }
+
+    .form-input:focus, .form-select:focus {
+      border-color: var(--ring);
+    }
+
+    .btn-primary {
+      background-color: var(--primary);
+      color: var(--primary-foreground);
+      width: 100%;
+    }
+
+    .btn-danger {
+      background-color: var(--danger);
+      color: var(--danger-foreground);
+      width: 100%;
+    }
+
+    .account-grid {
+      display: grid;
+      gap: 1.5rem;
+    }
+
+    @media (min-width: 768px) {
+      .account-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .supa-config-grid {
+      display: grid;
+      gap: 1rem;
+      margin-top: 1rem;
+    }
+
+    @media (min-width: 768px) {
+      .supa-config-grid {
+        grid-template-columns: 1fr 1fr auto;
+        align-items: end;
+      }
+    }
+
+    .profile-avatar-lg {
+      width: 3.5rem;
+      height: 3.5rem;
+      border-radius: 1rem;
+      background-color: var(--primary);
+      color: var(--primary-foreground);
+      font-size: 1.25rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .info-list {
+      border-radius: 0.75rem;
+      border: 1px solid var(--border);
+      background-color: var(--background);
+      padding: 1rem;
+      font-size: 0.75rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.625rem;
+    }
+
+    .info-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* Daily Mood Check-in Pop-up (4 Illustrated Choices) */
+    .mood-modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background-color: rgba(0, 0, 0, 0.5);
+      backdrop-filter: blur(2px);
+      padding: 1rem;
+    }
+
+    .mood-modal-card {
+      width: 100%;
+      max-width: 34rem;
+      border-radius: 1rem;
+      border: 1px solid var(--border);
+      background-color: var(--card);
+      padding: 1.5rem;
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.15);
+    }
+
+    .mood-choices-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 0.75rem;
+    }
+
+    @media (min-width: 640px) {
+      .mood-choices-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .mood-choice-btn {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.875rem;
+      border-radius: 1rem;
+      border: 1px solid var(--border);
+      background-color: var(--background);
+      padding: 1rem;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .mood-choice-btn:hover {
+      border-color: var(--ring);
+      background-color: var(--accent);
+    }
+
+    .mood-choice-icon {
+      width: 2.75rem;
+      height: 2.75rem;
+      border-radius: 0.75rem;
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.35rem;
+      flex-shrink: 0;
+    }
+
+    .mood-choice-btn[data-mood="vui-ve"] .mood-choice-icon {
+      background-color: var(--safe-soft);
+      color: var(--safe);
+      border-color: oklch(0.65 0.15 174.5 / 35%);
+    }
+
+    .mood-choice-btn[data-mood="met-moi"] .mood-choice-icon {
+      background-color: var(--warning-soft);
+      color: var(--warning);
+      border-color: oklch(0.76 0.16 80.9 / 35%);
+    }
+
+    .mood-choice-btn[data-mood="nhay-cam"] .mood-choice-icon {
+      background-color: var(--danger-soft);
+      color: var(--danger);
+      border-color: oklch(0.59 0.24 27.3 / 35%);
+    }
+
+    .mood-choice-btn[data-mood="hao-huc"] .mood-choice-icon {
+      background-color: var(--secondary);
+      color: var(--primary);
+      border-color: var(--border);
+    }
+
+    .mood-choice-btn.active[data-mood="vui-ve"] {
+      border-color: var(--safe);
+      background-color: var(--safe-soft);
+      box-shadow: 0 0 0 2px oklch(0.65 0.15 174.5 / 25%);
+    }
+
+    .mood-choice-btn.active[data-mood="met-moi"] {
+      border-color: var(--warning);
+      background-color: var(--warning-soft);
+      box-shadow: 0 0 0 2px oklch(0.76 0.16 80.9 / 25%);
+    }
+
+    .mood-choice-btn.active[data-mood="nhay-cam"] {
+      border-color: var(--danger);
+      background-color: var(--danger-soft);
+      box-shadow: 0 0 0 2px oklch(0.59 0.24 27.3 / 25%);
+    }
+
+    .mood-choice-btn.active[data-mood="hao-huc"] {
+      border-color: var(--primary);
+      background-color: var(--secondary);
+      box-shadow: 0 0 0 2px oklch(0.208 0.042 265.755 / 20%);
+    }
+
+    .mood-choice-title-row {
+      display: flex;
+      align-items: center;
+      gap: 0.375rem;
+      font-size: 0.875rem;
+      font-weight: 700;
+      color: var(--card-foreground);
+    }
+
+    .mood-choice-title-row svg {
+      width: 0.875rem;
+      height: 0.875rem;
+      color: var(--muted-foreground);
+    }
+
+    .mood-choice-desc {
+      margin-top: 0.25rem;
+      font-size: 0.75rem;
+      line-height: 1.35;
+      color: var(--muted-foreground);
+    }
+
+    /* Smooth Animations for Pages & Elements */
+    @keyframes pageFadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(12px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes cardStaggerIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px) scale(0.99);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    @keyframes modalBackdropFade {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    @keyframes modalPopIn {
+      from {
+        opacity: 0;
+        transform: scale(0.94) translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+      }
+    }
+
+    @keyframes pulseDot {
+      0%, 100% {
+        transform: scale(1);
+        opacity: 1;
+      }
+      50% {
+        transform: scale(1.28);
+        opacity: 0.72;
+      }
+    }
+
+    @keyframes msgSlideIn {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes iconBounce {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-2px); }
+    }
+
+    #view-main,
+    #view-history,
+    #view-pregnancy,
+    #view-chat,
+    #view-account,
+    #formRegister,
+    #formLogin,
+    #formForgot {
+      animation: pageFadeSlideUp 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .card,
+    .conn-card,
+    .limb-card,
+    .chart-card,
+    .chat-box {
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+                  box-shadow 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+                  border-color 0.18s ease;
+    }
+
+    .card:hover,
+    .conn-card:hover,
+    .limb-card:hover,
+    .chart-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 24px -8px rgba(15, 23, 42, 0.08);
+    }
+
+    .limbs-grid > .limb-card:nth-child(1) { animation: cardStaggerIn 0.38s cubic-bezier(0.22, 1, 0.36, 1) 0.04s both; }
+    .limbs-grid > .limb-card:nth-child(2) { animation: cardStaggerIn 0.38s cubic-bezier(0.22, 1, 0.36, 1) 0.09s both; }
+    .limbs-grid > .limb-card:nth-child(3) { animation: cardStaggerIn 0.38s cubic-bezier(0.22, 1, 0.36, 1) 0.14s both; }
+    .limbs-grid > .limb-card:nth-child(4) { animation: cardStaggerIn 0.38s cubic-bezier(0.22, 1, 0.36, 1) 0.19s both; }
+
+    .btn,
+    .filter-pill,
+    .sidebar-link,
+    .topbar-user-btn,
+    .topbar-logout-btn,
+    .topbar-login-btn,
+    .mood-choice-btn {
+      transition: transform 0.15s ease,
+                  background-color 0.15s ease,
+                  color 0.15s ease,
+                  border-color 0.15s ease,
+                  box-shadow 0.15s ease,
+                  opacity 0.15s ease;
+    }
+
+    .btn:hover:not(:disabled),
+    .topbar-login-btn:hover,
+    .topbar-user-btn:hover {
+      transform: translateY(-1px);
+    }
+
+    .btn:active:not(:disabled),
+    .filter-pill:active,
+    .sidebar-link:active,
+    .mood-choice-btn:active {
+      transform: scale(0.98);
+    }
+
+    .mood-choice-btn:hover .mood-choice-icon,
+    .mood-choice-btn.active .mood-choice-icon {
+      animation: iconBounce 1.4s ease-in-out infinite;
+    }
+
+    .status-badge .dot,
+    .gauge-footer .dot {
+      animation: pulseDot 2.2s ease-in-out infinite;
+    }
+
+    .mood-modal-overlay {
+      animation: modalBackdropFade 0.22s ease-out both;
+    }
+
+    .mood-modal-card {
+      animation: modalPopIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    .msg-row {
+      animation: msgSlideIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .alert-box {
+      animation: pageFadeSlideUp 0.25s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation: none !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-group">
+        <div class="sidebar-group-label">Giám sát</div>
+        <ul class="sidebar-menu">
+          <li>
+            <button type="button" class="sidebar-link active" data-route="main">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/>
+              </svg>
+              <span>Trang chính</span>
+            </button>
+          </li>
+          <li>
+            <button type="button" class="sidebar-link" data-route="history">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+                <path d="M3 3v5h5"/>
+                <path d="M12 7v5l4 2"/>
+              </svg>
+              <span>Lịch sử</span>
+            </button>
+          </li>
+          <li id="sidebarPregnancyItem" class="hidden">
+            <button type="button" class="sidebar-link" data-route="pregnancy">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>
+                <path d="M3.22 12H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27"/>
+              </svg>
+              <span>Giám sát tâm lý thai kì</span>
+            </button>
+          </li>
+          <li>
+            <button type="button" class="sidebar-link" data-route="chat">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z"/>
+                <path d="M18 9h2a2 2 0 0 1 2 2v11l-4-4h-6a2 2 0 0 1-2-2v-1"/>
+              </svg>
+              <span>Tư vấn Bác sĩ</span>
+            </button>
+          </li>
+          <li>
+            <button type="button" class="sidebar-link" data-route="account">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/>
+                <circle cx="12" cy="7" r="4"/>
+              </svg>
+              <span>Tài khoản</span>
+            </button>
+          </li>
+        </ul>
+      </div>
+    </aside>
+
+    <!-- Main Content Column -->
+    <div class="main-column">
+      <header class="topbar">
+        <button type="button" class="sidebar-trigger" id="sidebarTrigger" title="Đóng/mở thanh bên" aria-label="Đóng/mở thanh bên">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect width="18" height="18" x="3" y="3" rx="2"/>
+            <path d="M9 3v18"/>
+          </svg>
+        </button>
+
+        <div class="topbar-auth" id="topbarAuth"></div>
+      </header>
+
+      <main class="page-container">
+        <!-- VIEW 1: TRANG CHÍNH -->
+        <div id="view-main" class="content-max">
+          <header class="page-header split">
+            <div class="brand-row">
+              <div class="brand-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/>
+                </svg>
+              </div>
+              <div>
+                <h1 class="page-title">Giám sát Độ rung Cơ thể</h1>
+                <p class="page-subtitle">Chỉ số độ rung thời gian thực cho cả hai tay và hai chân</p>
+              </div>
+            </div>
+
+            <div class="conn-card">
+              <div class="conn-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 20h.01"/>
+                  <path d="M8.5 16.429a5 5 0 0 1 7 0"/>
+                  <path d="M5 12.859a10 10 0 0 1 5.17-2.69"/>
+                  <path d="M19 12.859a10 10 0 0 0-2.007-1.523"/>
+                  <path d="M2 8.82a15 15 0 0 1 4.177-2.643"/>
+                  <path d="M22 8.82a15 15 0 0 0-11.288-3.764"/>
+                  <path d="m2 2 20 20"/>
+                </svg>
+              </div>
+              <div class="conn-body">
+                <p class="conn-title">Đang dùng dữ liệu mô phỏng</p>
+                <p class="conn-desc">Chế độ thử nghiệm — thay thế bằng API hoặc kết nối thiết bị của bạn</p>
+              </div>
+              <svg class="conn-plug" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 22v-5"/>
+                <path d="M9 8V2"/>
+                <path d="M15 8V2"/>
+                <path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/>
+              </svg>
+            </div>
+          </header>
+
+          <div class="top-grid">
+            <div class="card">
+              <h2 class="card-heading">Ngưỡng an toàn</h2>
+              <div class="thresholds-grid">
+                <div class="threshold-item">
+                  <span class="threshold-label">
+                    <span class="dot dot-safe"></span>
+                    Bình thường
+                  </span>
+                  <span class="threshold-val">&lt; 4.0 m/s²</span>
+                </div>
+                <div class="threshold-item">
+                  <span class="threshold-label">
+                    <span class="dot dot-warning"></span>
+                    Cảnh báo
+                  </span>
+                  <span class="threshold-val">4.0 – 7.0 m/s²</span>
+                </div>
+                <div class="threshold-item">
+                  <span class="threshold-label">
+                    <span class="dot dot-danger"></span>
+                    Cao
+                  </span>
+                  <span class="threshold-val">&gt; 7.0 m/s²</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <h2 class="card-heading">Điều khiển</h2>
+              <div class="controls-row">
+                <button type="button" id="toggleRunBtn" class="btn btn-warning" aria-label="Tạm dừng giám sát">
+                  <svg id="pauseIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="14" y="4" width="4" height="16" rx="1"/>
+                    <rect x="6" y="4" width="4" height="16" rx="1"/>
+                  </svg>
+                  <svg id="playIcon" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="6 3 20 12 6 21 6 3"/>
+                  </svg>
+                  <span id="toggleRunText">Tạm dừng</span>
+                </button>
+                <button type="button" id="resetBtn" class="btn btn-outline" aria-label="Đặt lại dữ liệu">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+                    <path d="M3 3v5h5"/>
+                  </svg>
+                  Đặt lại
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4 Limb Monitor Cards -->
+          <div class="limbs-grid" id="limbsGrid"></div>
+
+          <!-- Shared Chart Container (rendered in Main or History) -->
+          <div id="mainChartAnchor"></div>
+        </div>
+
+        <!-- VIEW 2: LỊCH SỬ -->
+        <div id="view-history" class="content-max hidden">
+          <header class="page-header">
+            <div class="brand-row">
+              <div class="brand-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+                  <path d="M3 3v5h5"/>
+                  <path d="M12 7v5l4 2"/>
+                </svg>
+              </div>
+              <div>
+                <h1 class="page-title">Lịch sử Độ rung</h1>
+                <p class="page-subtitle">Tổng hợp chỉ số độ rung thời gian thực của tất cả các chi</p>
+              </div>
+            </div>
+          </header>
+          <div id="historyChartAnchor"></div>
+        </div>
+
+        <!-- VIEW 2.5: GIÁM SÁT TÂM LÝ THAI KÌ (Chỉ dành cho Phụ nữ mang thai) -->
+        <div id="view-pregnancy" class="content-max hidden">
+          <header class="page-header">
+            <div class="brand-row">
+              <div class="brand-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>
+                  <path d="M3.22 12H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27"/>
+                </svg>
+              </div>
+              <div>
+                <h1 class="page-title">Giám sát Tâm lý Thai kì</h1>
+                <p class="page-subtitle">
+                  Theo dõi độ bão hòa oxy mô (StO₂), nồng độ Hemoglobin toàn phần (tHb), biến thiên ΔHbO₂, ΔHb và cảnh báo sớm
+                </p>
+              </div>
+            </div>
+          </header>
+
+          <!-- Bố cục 3 cột theo yêu cầu -->
+          <div class="thresholds-grid" style="align-items:stretch;gap:1.5rem">
+            <!-- CỘT 1: Độ bão hòa oxy mô (StO2, %) -->
+            <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;gap:1rem">
+              <div style="display:flex;flex-direction:column;gap:1rem">
+                <div style="display:flex;align-items:flex-start;gap:0.625rem">
+                  <div class="limb-icon-box" style="flex-shrink:0">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/>
+                    </svg>
+                  </div>
+                  <div>
+                    <h2 style="font-size:1rem;font-weight:700;color:var(--card-foreground)">
+                      Độ bão hòa oxy mô (StO₂, %)
+                    </h2>
+                    <p style="font-size:0.75rem;color:var(--muted-foreground);margin-top:0.125rem">
+                      Chỉ số phần trăm chính &amp; xu hướng so với mức nền cá nhân
+                    </p>
+                  </div>
+                </div>
+
+                <div class="stat-box" style="padding:1.25rem;text-align:center">
+                  <p class="stat-label">Chỉ số StO₂ hiện tại</p>
+                  <div style="margin-top:0.5rem;display:flex;align-items:baseline;justify-content:center;gap:0.25rem">
+                    <span id="pregStO2Value" style="font-family:var(--font-mono);font-size:3rem;font-weight:700;color:var(--card-foreground);line-height:1">74.2</span>
+                    <span style="font-family:var(--font-mono);font-size:1.5rem;font-weight:600;color:var(--muted-foreground)">%</span>
+                  </div>
+                  <div style="margin-top:1rem;height:0.625rem;width:100%;border-radius:9999px;background:var(--muted);overflow:hidden">
+                    <div id="pregStO2Bar" style="height:100%;width:74.2%;border-radius:9999px;background:var(--safe);transition:width 0.5s ease"></div>
+                  </div>
+                  <div style="margin-top:0.375rem;display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:11px;color:var(--muted-foreground)">
+                    <span>0%</span>
+                    <span>Mức nền: 72.0%</span>
+                    <span>100%</span>
+                  </div>
+                </div>
+
+                <div class="info-list">
+                  <div class="info-row">
+                    <span style="color:var(--muted-foreground)">Mức nền cá nhân (Baseline):</span>
+                    <span style="font-family:var(--font-mono);font-weight:600">72.0%</span>
+                  </div>
+                  <div class="info-row">
+                    <span style="color:var(--muted-foreground)">Xu hướng so với mức nền:</span>
+                    <span id="pregStO2Trend" style="font-family:var(--font-mono);font-weight:700;color:var(--safe)">▲ +2.2% (Tăng)</span>
+                  </div>
+                </div>
+              </div>
+
+              <p style="font-size:0.75rem;line-height:1.45;color:var(--muted-foreground)">
+                Chỉ số StO₂ phản ánh cân bằng cung – cầu oxy tại mô ngoại vi của người dùng theo thời gian thực.
+              </p>
+            </div>
+
+            <!-- CỘT 2: Nồng độ Hemoglobin toàn phần (tHb) & biến thiên (ΔHbO2, ΔHb) -->
+            <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;gap:1rem">
+              <div style="display:flex;flex-direction:column;gap:1rem">
+                <div style="display:flex;align-items:flex-start;gap:0.625rem">
+                  <div class="limb-icon-box" style="flex-shrink:0">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/>
+                    </svg>
+                  </div>
+                  <div>
+                    <h2 style="font-size:1rem;font-weight:700;color:var(--card-foreground)">
+                      Nồng độ Hemoglobin toàn phần (tHb) &amp; biến thiên (ΔHbO₂, ΔHb)
+                    </h2>
+                    <p style="font-size:0.75rem;color:var(--muted-foreground);margin-top:0.125rem">
+                      Theo dõi tưới máu mô và nguy cơ thiếu máu theo chuỗi thời gian
+                    </p>
+                  </div>
+                </div>
+
+                <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0.375rem">
+                  <div class="stat-box" style="text-align:center;padding:0.5rem 0.25rem;min-width:0">
+                    <p style="font-size:10px;font-weight:600;color:var(--muted-foreground)">tHb</p>
+                    <p id="pregTHbValue" style="margin-top:0.125rem;font-family:var(--font-mono);font-size:0.875rem;font-weight:700;color:var(--card-foreground)">12.45</p>
+                    <p style="font-size:9px;color:var(--muted-foreground)">g/dL</p>
+                  </div>
+                  <div class="stat-box" style="text-align:center;padding:0.5rem 0.25rem;min-width:0">
+                    <p style="font-size:10px;font-weight:600;color:var(--muted-foreground)">ΔHbO₂</p>
+                    <p id="pregDeltaHbO2Value" style="margin-top:0.125rem;font-family:var(--font-mono);font-size:0.875rem;font-weight:700;color:var(--safe)">+1.24</p>
+                    <p style="font-size:9px;color:var(--muted-foreground)">µmol/L</p>
+                  </div>
+                  <div class="stat-box" style="text-align:center;padding:0.5rem 0.25rem;min-width:0">
+                    <p style="font-size:10px;font-weight:600;color:var(--muted-foreground)">ΔHb</p>
+                    <p id="pregDeltaHbValue" style="margin-top:0.125rem;font-family:var(--font-mono);font-size:0.875rem;font-weight:700;color:var(--warning)">-0.46</p>
+                    <p style="font-size:9px;color:var(--muted-foreground)">µmol/L</p>
+                  </div>
+                </div>
+
+                <div class="stat-box" style="padding:0.625rem;min-width:0">
+                  <div style="display:flex;align-items:center;justify-content:space-between;font-size:10px;font-weight:600;color:var(--muted-foreground);margin-bottom:0.375rem">
+                    <span>Chuỗi thời gian</span>
+                    <span>tHb / ΔHbO₂ / ΔHb</span>
+                  </div>
+                  <div id="pregHemodynamicSeriesList" style="display:flex;flex-direction:column;gap:0.25rem;max-height:11rem;overflow-y:auto;font-family:var(--font-mono);font-size:11px"></div>
+                </div>
+              </div>
+
+              <p style="font-size:0.75rem;line-height:1.45;color:var(--muted-foreground)">
+                Biến thiên ΔHbO₂ và ΔHb theo chuỗi thời gian giúp đánh giá lưu lượng tưới máu mô và phát hiện sớm nguy cơ thiếu máu.
+              </p>
+            </div>
+
+            <!-- CỘT 3: Trạng thái & cảnh báo sớm -->
+            <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;gap:1rem">
+              <div style="display:flex;flex-direction:column;gap:1rem">
+                <div style="display:flex;align-items:flex-start;gap:0.625rem">
+                  <div class="limb-icon-box" style="flex-shrink:0">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/>
+                      <path d="M12 8v4"/>
+                      <path d="M12 16h.01"/>
+                    </svg>
+                  </div>
+                  <div>
+                    <h2 style="font-size:1rem;font-weight:700;color:var(--card-foreground)">
+                      Trạng thái &amp; cảnh báo sớm
+                    </h2>
+                    <p style="font-size:0.75rem;color:var(--muted-foreground);margin-top:0.125rem">
+                      Nhãn phân loại trực quan &amp; mốc thời gian đo gần nhất
+                    </p>
+                  </div>
+                </div>
+
+                <div class="stat-box" style="padding:1.125rem">
+                  <p style="font-size:0.75rem;font-weight:500;color:var(--muted-foreground)">
+                    Phân loại hiện tại
+                  </p>
+                  <div style="margin-top:0.625rem">
+                    <span class="status-badge normal" id="pregnancyStatusBadge">
+                      <span class="dot dot-safe" id="pregnancyStatusDot"></span>
+                      <span id="pregnancyStatusText">Ổn định</span>
+                    </span>
+                  </div>
+                  <p id="pregStatusSummaryText" style="margin-top:0.75rem;font-size:0.75rem;line-height:1.5;color:var(--card-foreground)">
+                    Độ bão hòa oxy mô (StO₂) và tưới máu mô (tHb, ΔHbO₂, ΔHb) duy trì tốt quanh mức nền cá nhân, chưa ghi nhận nguy cơ thiếu máu.
+                  </p>
+                  <div style="margin-top:0.875rem;padding-top:0.75rem;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;font-size:0.75rem">
+                    <span style="color:var(--muted-foreground)">Mốc đo gần nhất:</span>
+                    <span id="pregLastMeasuredAt" style="font-family:var(--font-mono);font-weight:600;color:var(--card-foreground)">-</span>
+                  </div>
+                </div>
+
+                <div class="info-list">
+                  <div style="font-weight:600;color:var(--card-foreground);margin-bottom:0.125rem">
+                    Thang phân loại cảnh báo sớm:
+                  </div>
+                  <div class="info-row">
+                    <span style="display:inline-flex;align-items:center;gap:0.375rem;font-weight:600;color:var(--safe)">
+                      <span class="dot dot-safe"></span>Ổn định
+                    </span>
+                    <span style="font-family:var(--font-mono);color:var(--muted-foreground)">StO₂ ≥ 70% &amp; tHb ≥ 11.8</span>
+                  </div>
+                  <div class="info-row">
+                    <span style="display:inline-flex;align-items:center;gap:0.375rem;font-weight:600;color:var(--warning)">
+                      <span class="dot dot-warning"></span>Cần theo dõi xu hướng
+                    </span>
+                    <span style="font-family:var(--font-mono);color:var(--muted-foreground)">StO₂ 65–69% | tHb 11.0–11.7</span>
+                  </div>
+                  <div class="info-row">
+                    <span style="display:inline-flex;align-items:center;gap:0.375rem;font-weight:600;color:var(--danger)">
+                      <span class="dot dot-danger"></span>Khuyến nghị kiểm tra
+                    </span>
+                    <span style="font-family:var(--font-mono);color:var(--muted-foreground)">StO₂ &lt; 65% | tHb &lt; 11.0</span>
+                  </div>
+                </div>
+              </div>
+
+              <p style="font-size:0.75rem;line-height:1.45;color:var(--muted-foreground)">
+                Tự động phân tích dữ liệu StO₂, tHb và biến thiên Hemoglobin để đưa ra cảnh báo sớm theo thời gian thực.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- VIEW 3: TƯ VẤN BÁC SĨ -->
+        <div id="view-chat" class="chat-max hidden">
+          <header class="page-header">
+            <div class="brand-row">
+              <div class="brand-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z"/>
+                  <path d="M18 9h2a2 2 0 0 1 2 2v11l-4-4h-6a2 2 0 0 1-2-2v-1"/>
+                </svg>
+              </div>
+              <div>
+                <h1 class="page-title">Tư vấn Bác sĩ</h1>
+                <p class="page-subtitle">Hỗ trợ sức khỏe nghề nghiệp về tiếp xúc rung động</p>
+              </div>
+            </div>
+          </header>
+
+          <div class="chat-box">
+            <div class="chat-doctor-bar">
+              <div class="doctor-avatar">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M11 2v2"/>
+                  <path d="M5 2v2"/>
+                  <path d="M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1"/>
+                  <path d="M8 15a6 6 0 0 0 12 0v-3"/>
+                  <circle cx="20" cy="10" r="2"/>
+                </svg>
+              </div>
+              <div>
+                <p class="doctor-name">BS. Trần Minh</p>
+                <p class="doctor-status">Trực tuyến — thường phản hồi trong 1 phút</p>
+              </div>
+            </div>
+
+            <div class="chat-messages" id="chatMessages"></div>
+
+            <form class="chat-form" id="chatForm">
+              <input
+                type="text"
+                class="chat-input"
+                id="chatInput"
+                placeholder="Nhập tin nhắn của bạn..."
+                aria-label="Tin nhắn"
+              />
+              <button type="submit" class="chat-send-btn" id="chatSendBtn" aria-label="Gửi tin nhắn" disabled>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/>
+                  <path d="m21.854 2.147-10.94 10.939"/>
+                </svg>
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <!-- VIEW 4: TÀI KHOẢN (SUPABASE AUTH) -->
+        <div id="view-account" class="account-max hidden">
+          <header class="page-header split">
+            <div class="brand-row">
+              <div class="brand-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/>
+                  <circle cx="12" cy="7" r="4"/>
+                </svg>
+              </div>
+              <div>
+                <h1 class="page-title">Tài khoản Người dùng</h1>
+                <p class="page-subtitle">Quản lý đăng ký, đăng nhập và hồ sơ cá nhân của bạn</p>
+              </div>
+            </div>
+          </header>
+
+          <div id="accountAlert" class="alert-box hidden" role="alert"></div>
+
+          <!-- Khi ĐÃ đăng nhập -->
+          <div id="accountLoggedIn" class="account-grid hidden">
+            <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;gap:1.25rem">
+              <div style="display:flex;flex-direction:column;gap:1.25rem">
+                <div style="display:flex;align-items:center;justify-content:space-between">
+                  <span class="status-badge normal" style="font-size:0.75rem;padding:0.25rem 0.625rem">
+                    <span class="dot dot-safe"></span>
+                    Đang đăng nhập
+                  </span>
+                </div>
+
+                <div style="display:flex;align-items:center;gap:1rem">
+                  <div class="profile-avatar-lg" id="profileAvatar">N</div>
+                  <div>
+                    <h2 style="font-size:1.125rem;font-weight:700;color:var(--card-foreground)" id="profileDisplayName">Người dùng</h2>
+                    <p style="font-size:0.875rem;color:var(--muted-foreground)" id="profileDisplayEmail">user@example.com</p>
+                    <span style="display:inline-block;margin-top:0.25rem;border-radius:0.375rem;background:var(--secondary);padding:0.125rem 0.5rem;font-size:0.75rem;font-weight:500" id="profileDisplayRole">Phụ nữ mang thai</span>
+                  </div>
+                </div>
+
+                <div class="info-list">
+                  <div class="info-row">
+                    <span style="color:var(--muted-foreground)">Mã người dùng (UID):</span>
+                    <span style="font-family:var(--font-mono)" id="profileUid">-</span>
+                  </div>
+                  <div class="info-row">
+                    <span style="color:var(--muted-foreground)">Email xác thực:</span>
+                    <span style="font-weight:500" id="profileVerifiedEmail">-</span>
+                  </div>
+                  <div class="info-row">
+                    <span style="color:var(--muted-foreground)">Ngày tạo tài khoản:</span>
+                    <span id="profileCreatedAt">-</span>
+                  </div>
+                </div>
+              </div>
+
+              <div style="border-top:1px solid var(--border);padding-top:1rem">
+                <button type="button" class="btn btn-danger" id="btnLogoutMain">
+                  Đăng xuất tài khoản
+                </button>
+              </div>
+            </div>
+
+            <div class="card">
+              <h2 style="font-size:1.125rem;font-weight:600;color:var(--card-foreground)">Cập nhật Hồ sơ &amp; Bảo mật</h2>
+              <p style="font-size:0.75rem;color:var(--muted-foreground);margin-top:0.25rem;margin-bottom:1.25rem">
+                Thay đổi thông tin hiển thị hoặc cập nhật mật khẩu mới
+              </p>
+
+              <form id="formUpdateProfile">
+                <div class="form-group">
+                  <label class="form-label" for="inputProfileName">Họ và tên</label>
+                  <input class="form-input" id="inputProfileName" type="text" required />
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label" for="inputProfileRole">Bạn là ai?</label>
+                  <select class="form-select" id="inputProfileRole" required>
+                    <option value="" selected disabled></option>
+                    <option value="Phụ nữ mang thai">Phụ nữ mang thai</option>
+                    <option value="Trẻ em gái">Trẻ em gái</option>
+                  </select>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label" for="inputNewPassword">Mật khẩu mới (để trống nếu không đổi)</label>
+                  <input class="form-input" id="inputNewPassword" type="password" placeholder="Tối thiểu 6 ký tự..." />
+                </div>
+
+                <button type="submit" class="btn btn-primary">Lưu thay đổi hồ sơ</button>
+              </form>
+            </div>
+          </div>
+
+          <!-- Khi CHƯA đăng nhập -->
+          <div id="accountLoggedOut" class="card">
+            <!-- Form Tạo tài khoản (Mặc định) -->
+            <form id="formRegister" style="max-width:28rem">
+              <h2 style="font-size:1.125rem;font-weight:600;margin-bottom:0.25rem">Tạo tài khoản mới</h2>
+              <p style="font-size:0.75rem;color:var(--muted-foreground);margin-bottom:1rem">
+                Đăng ký tài khoản người dùng mới trên hệ thống
+              </p>
+              <div class="form-group">
+                <label class="form-label" for="regName">Họ và tên</label>
+                <input class="form-input" id="regName" type="text" placeholder="Nguyễn Văn A" required />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="regRole">Bạn là ai?</label>
+                <select class="form-select" id="regRole" required>
+                  <option value="" selected disabled></option>
+                  <option value="Phụ nữ mang thai">Phụ nữ mang thai</option>
+                  <option value="Trẻ em gái">Trẻ em gái</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="regEmail">Địa chỉ Email</label>
+                <input class="form-input" id="regEmail" type="email" placeholder="nguyenvana@example.com" required />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="regPassword">Mật khẩu</label>
+                <input class="form-input" id="regPassword" type="password" placeholder="Tối thiểu 6 ký tự" required />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="regConfirm">Nhập lại mật khẩu</label>
+                <input class="form-input" id="regConfirm" type="password" placeholder="Xác nhận mật khẩu" required />
+              </div>
+              <button type="submit" class="btn btn-primary">Tạo tài khoản</button>
+              <div style="margin-top:0.875rem;text-align:center">
+                <button
+                  type="button"
+                  id="linkToLogin"
+                  style="background:none;border:none;font-size:0.75rem;font-weight:500;color:var(--muted-foreground);cursor:pointer;text-decoration:underline;text-underline-offset:4px"
+                >
+                  Bạn đã có tài khoản?
+                </button>
+              </div>
+            </form>
+
+            <!-- Form Đăng nhập -->
+            <form id="formLogin" class="hidden" style="max-width:28rem">
+              <h2 style="font-size:1.125rem;font-weight:600;margin-bottom:0.25rem">Đăng nhập tài khoản</h2>
+              <p style="font-size:0.75rem;color:var(--muted-foreground);margin-bottom:1rem">
+                Sử dụng tài khoản của bạn để đồng bộ dữ liệu theo dõi độ rung
+              </p>
+              <div class="form-group">
+                <label class="form-label" for="loginEmail">Địa chỉ Email</label>
+                <input class="form-input" id="loginEmail" type="email" placeholder="tenban@example.com" required />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="loginPassword">Mật khẩu</label>
+                <input class="form-input" id="loginPassword" type="password" placeholder="Nhập mật khẩu..." required />
+                <div style="margin-top:0.375rem;text-align:right">
+                  <button
+                    type="button"
+                    id="linkToForgot"
+                    style="background:none;border:none;font-size:0.75rem;font-weight:500;color:var(--muted-foreground);cursor:pointer;text-decoration:underline;text-underline-offset:4px"
+                  >
+                    Bạn quên mật khẩu?
+                  </button>
+                </div>
+              </div>
+              <button type="submit" class="btn btn-primary">Đăng nhập</button>
+              <div style="margin-top:0.875rem;text-align:center">
+                <button
+                  type="button"
+                  id="linkToRegisterFromLogin"
+                  style="background:none;border:none;font-size:0.75rem;font-weight:500;color:var(--muted-foreground);cursor:pointer;text-decoration:underline;text-underline-offset:4px"
+                >
+                  Bạn chưa có tài khoản?
+                </button>
+              </div>
+            </form>
+
+            <!-- Form Quên mật khẩu -->
+            <form id="formForgot" class="hidden" style="max-width:28rem">
+              <h2 style="font-size:1.125rem;font-weight:600;margin-bottom:0.25rem">Quên mật khẩu</h2>
+              <p style="font-size:0.75rem;color:var(--muted-foreground);margin-bottom:1rem">
+                Nhập địa chỉ email đã đăng ký để nhận liên kết đặt lại mật khẩu
+              </p>
+              <div class="form-group">
+                <label class="form-label" for="forgotEmail">Địa chỉ Email</label>
+                <input class="form-input" id="forgotEmail" type="email" placeholder="tenban@example.com" required />
+              </div>
+              <button type="submit" class="btn btn-primary">Gửi yêu cầu đặt lại mật khẩu</button>
+              <div style="margin-top:0.875rem;text-align:center">
+                <button
+                  type="button"
+                  id="linkBackToLogin"
+                  style="background:none;border:none;font-size:0.75rem;font-weight:500;color:var(--muted-foreground);cursor:pointer;text-decoration:underline;text-underline-offset:4px"
+                >
+                  Quay lại đăng nhập
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Shared VibrationChart Component DOM -->
+  <div id="sharedChartCard" class="chart-card">
+    <div class="chart-header">
+      <div>
+        <h2 class="chart-title">Lịch sử Độ rung</h2>
+        <p class="chart-subtitle">Chỉ số thời gian thực của tất cả các chi trong 60 giây gần nhất</p>
+      </div>
+      <div class="highlight-group" role="group" aria-label="Làm nổi bật chi" id="highlightButtons">
+        <span class="highlight-label">Làm nổi bật:</span>
+      </div>
+    </div>
+    <div class="chart-wrap">
+      <canvas id="vibrationCanvas" class="chart-canvas"></canvas>
+      <div id="chartTooltip" class="chart-tooltip"></div>
+      <div id="chartLegend" class="chart-legend"></div>
+    </div>
+  </div>
+
+  <!-- Daily Mood Check-in Modal (Once per day when logged in) -->
+  <div id="dailyMoodModal" class="mood-modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="dailyMoodTitle">
+    <div class="mood-modal-card">
+      <div id="moodFormContent" style="display:flex;flex-direction:column;gap:1.25rem">
+        <div style="display:flex;align-items:center;gap:0.75rem">
+          <div class="brand-icon" style="width:2.75rem;height:2.75rem">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"/>
+              <path d="M8 14s1.5 2 4 2 4-2 4-2"/>
+              <line x1="9" x2="9.01" y1="9" y2="9"/>
+              <line x1="15" x2="15.01" y1="9" y2="9"/>
+            </svg>
+          </div>
+          <div>
+            <h2 id="dailyMoodTitle" style="font-size:1.25rem;font-weight:700;color:var(--card-foreground)">
+              Bạn hôm nay như thế nào?
+            </h2>
+            <p style="font-size:0.75rem;color:var(--muted-foreground)">
+              Hãy chọn trạng thái cảm xúc phù hợp nhất với bạn lúc này
+            </p>
+          </div>
+        </div>
+
+        <div class="mood-choices-grid" id="moodChoicesGrid"></div>
+
+        <button type="button" class="btn btn-primary" id="moodConfirmBtn" disabled style="opacity:0.5;cursor:not-allowed">
+          Xác nhận
+        </button>
+      </div>
+
+      <div id="moodSuccessContent" class="hidden" style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding:1.5rem 0;text-align:center">
+        <div style="width:3rem;height:3rem;border-radius:9999px;background:var(--safe-soft);color:var(--safe);display:flex;align-items:center;justify-content:center">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+            <path d="m9 11 3 3L22 4"/>
+          </svg>
+        </div>
+        <h3 style="margin-top:0.75rem;font-size:1.125rem;font-weight:700;color:var(--card-foreground)">
+          Cảm ơn bạn đã chia sẻ!
+        </h3>
+        <p style="margin-top:0.25rem;font-size:0.875rem;color:var(--muted-foreground)" id="moodSuccessSub">
+          Hệ thống đã ghi nhận trạng thái hôm nay của bạn.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const MAX_VALUE = 10;
+    const WARNING_THRESHOLD = 4;
+    const DANGER_THRESHOLD = 7;
+    const MAX_HISTORY_POINTS = 60;
+    const GAUGE_RADIUS = 120;
+    const GAUGE_CIRCUMFERENCE = 2 * Math.PI * GAUGE_RADIUS;
+
+    const HAND_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2"/><path d="M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2"/><path d="M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>`;
+    const FOOT_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0Z"/><path d="M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0Z"/><path d="M16 17h4"/><path d="M4 13h4"/></svg>`;
+
+    const LIMBS = [
+      { key: "left-hand", label: "Tay trái", icon: HAND_SVG, color: "oklch(0.72 0.15 200)" },
+      { key: "right-hand", label: "Tay phải", icon: HAND_SVG, color: "oklch(0.7 0.18 145)" },
+      { key: "left-leg", label: "Chân trái", icon: FOOT_SVG, color: "oklch(0.75 0.15 70)" },
+      { key: "right-leg", label: "Chân phải", icon: FOOT_SVG, color: "oklch(0.68 0.2 20)" },
+    ];
+
+    const STATUS_LABELS = {
+      normal: "Bình thường",
+      elevated: "Cảnh báo",
+      high: "Cao",
+    };
+
+    const STATUS_DOT_CLASSES = {
+      normal: "dot-safe",
+      elevated: "dot-warning",
+      high: "dot-danger",
+    };
+
+    let historyData = [];
+    let isRunning = true;
+    let highlightedKey = null;
+    let currentRoute = "main";
+    let hoverIndex = null;
+
+    function getStatus(value) {
+      if (value >= DANGER_THRESHOLD) return "high";
+      if (value >= WARNING_THRESHOLD) return "elevated";
+      return "normal";
+    }
+
+    function formatTime(date) {
+      return date.toLocaleTimeString("vi-VN", {
+        hour12: false,
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+      });
+    }
+
+    function generateVibrationValue() {
+      const base = 1.2;
+      const noise = (Math.random() - 0.5) * 1.5;
+      const spike = Math.random() > 0.95 ? Math.random() * 4 : 0;
+      return Math.max(0, Math.min(MAX_VALUE, base + noise + spike));
+    }
+
+    // Build LimbMonitor Cards
+    const limbsGrid = document.getElementById("limbsGrid");
+    LIMBS.forEach((limb) => {
+      const card = document.createElement("div");
+      card.className = "limb-card";
+      card.id = `card-${limb.key}`;
+      card.tabIndex = 0;
+      card.setAttribute("role", "button");
+      card.onclick = () => toggleHighlight(limb.key);
+      card.onkeydown = (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          toggleHighlight(limb.key);
+        }
+      };
+
+      card.innerHTML = `
+        <div class="limb-header">
+          <div class="limb-title-group">
+            <div class="limb-icon-box">${limb.icon}</div>
+            <h2 class="limb-name">${limb.label}</h2>
+            <span class="limb-color-dot" style="background-color: ${limb.color}"></span>
+          </div>
+          <span class="status-badge normal" id="badge-${limb.key}">
+            <span class="dot dot-safe" id="badge-dot-${limb.key}"></span>
+            <span id="badge-text-${limb.key}">Bình thường</span>
+          </span>
+        </div>
+
+        <div class="limb-body">
+          <div class="gauge-card">
+            <div class="gauge-svg-wrap">
+              <svg width="280" height="280" viewBox="0 0 280 280" class="gauge-svg" role="img" id="gauge-svg-${limb.key}" aria-label="Đồng hồ đo mức độ rung hiển thị 0.00 m/s²">
+                <circle cx="140" cy="140" r="${GAUGE_RADIUS}" fill="none" class="gauge-track-circle" stroke-width="18"></circle>
+                <circle
+                  cx="140"
+                  cy="140"
+                  r="${GAUGE_RADIUS}"
+                  fill="none"
+                  class="gauge-fill-circle normal"
+                  id="gauge-arc-${limb.key}"
+                  stroke-width="18"
+                  stroke-dasharray="${GAUGE_CIRCUMFERENCE}"
+                  stroke-dashoffset="${GAUGE_CIRCUMFERENCE}"
+                  stroke-linecap="round"
+                ></circle>
+              </svg>
+              <div class="gauge-center">
+                <span class="gauge-value" id="current-${limb.key}">0.00</span>
+                <span class="gauge-unit">m/s²</span>
+              </div>
+            </div>
+            <div class="gauge-footer">
+              <span class="dot dot-safe" id="gauge-dot-${limb.key}"></span>
+              <span id="gauge-status-${limb.key}">Bình thường</span>
+            </div>
+          </div>
+
+          <div class="stats-col">
+            <div class="stat-box">
+              <p class="stat-label">Đỉnh</p>
+              <p class="stat-num"><span id="peak-${limb.key}">0.00</span><span class="stat-unit">m/s²</span></p>
+            </div>
+            <div class="stat-box">
+              <p class="stat-label">Trung bình</p>
+              <p class="stat-num"><span id="avg-${limb.key}">0.00</span><span class="stat-unit">m/s²</span></p>
+            </div>
+          </div>
+        </div>
+      `;
+      limbsGrid.appendChild(card);
+    });
+
+    // Build Highlight Filter Buttons & Legend
+    const highlightButtons = document.getElementById("highlightButtons");
+    const chartLegend = document.getElementById("chartLegend");
+    LIMBS.forEach((limb) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "filter-pill";
+      btn.id = `pill-${limb.key}`;
+      btn.onclick = () => toggleHighlight(limb.key);
+      btn.innerHTML = `<span class="dot" style="background-color: ${limb.color}"></span>${limb.label}`;
+      highlightButtons.appendChild(btn);
+
+      const leg = document.createElement("span");
+      leg.className = "chart-legend-item";
+      leg.style.color = limb.color;
+      leg.innerHTML = `<span class="dot" style="background-color: ${limb.color}"></span><span>${limb.label}</span>`;
+      chartLegend.appendChild(leg);
+    });
+
+    // Mount Shared Chart into Main View initially
+    const sharedChartCard = document.getElementById("sharedChartCard");
+    document.getElementById("mainChartAnchor").appendChild(sharedChartCard);
+
+    function toggleHighlight(key) {
+      highlightedKey = highlightedKey === key ? null : key;
+      updateHighlightUI();
+      drawChart();
+    }
+
+    function updateHighlightUI() {
+      LIMBS.forEach((limb) => {
+        const card = document.getElementById(`card-${limb.key}`);
+        const pill = document.getElementById(`pill-${limb.key}`);
+        const isSelected = highlightedKey === limb.key;
+        if (isSelected) {
+          card.classList.add("selected");
+          card.style.borderColor = limb.color;
+          pill.classList.add("active");
+        } else {
+          card.classList.remove("selected");
+          card.style.borderColor = "";
+          pill.classList.remove("active");
+        }
+      });
+    }
+
+    function computeStats() {
+      const result = {};
+      LIMBS.forEach((limb) => {
+        const values = historyData
+          .map((p) => Number(p[limb.key]))
+          .filter((v) => !Number.isNaN(v));
+        const current = values.length > 0 ? values[values.length - 1] : 0;
+        const peak = values.length > 0 ? Math.max(...values) : 0;
+        const average =
+          values.length > 0
+            ? values.reduce((sum, val) => sum + val, 0) / values.length
+            : 0;
+        result[limb.key] = {
+          current,
+          peak,
+          average,
+          status: getStatus(current),
+        };
+      });
+      return result;
+    }
+
+    function updateDashboardUI() {
+      const stats = computeStats();
+      LIMBS.forEach((limb) => {
+        const { current, peak, average, status } = stats[limb.key];
+        const statusText = STATUS_LABELS[status];
+        const dotClass = STATUS_DOT_CLASSES[status];
+
+        document.getElementById(`current-${limb.key}`).textContent = current.toFixed(2);
+        document.getElementById(`peak-${limb.key}`).textContent = peak.toFixed(2);
+        document.getElementById(`avg-${limb.key}`).textContent = average.toFixed(2);
+
+        const badge = document.getElementById(`badge-${limb.key}`);
+        badge.className = `status-badge ${status}`;
+        document.getElementById(`badge-dot-${limb.key}`).className = `dot ${dotClass}`;
+        document.getElementById(`badge-text-${limb.key}`).textContent = statusText;
+
+        const arc = document.getElementById(`gauge-arc-${limb.key}`);
+        const normalized = Math.min(Math.max(current / MAX_VALUE, 0), 1);
+        const offset = GAUGE_CIRCUMFERENCE * (1 - normalized);
+        arc.style.strokeDashoffset = `${offset}`;
+        arc.setAttribute("class", `gauge-fill-circle ${status}`);
+
+        document.getElementById(`gauge-dot-${limb.key}`).className = `dot ${dotClass}`;
+        document.getElementById(`gauge-status-${limb.key}`).textContent = statusText;
+        document
+          .getElementById(`gauge-svg-${limb.key}`)
+          .setAttribute("aria-label", `Đồng hồ đo mức độ rung hiển thị ${current.toFixed(2)} m/s²`);
+      });
+      drawChart();
+    }
+
+    // Canvas LineChart (matching Recharts appearance & interactivity)
+    const canvas = document.getElementById("vibrationCanvas");
+    const tooltip = document.getElementById("chartTooltip");
+
+    function getPlotBounds(w, h) {
+      return {
+        left: 34,
+        right: w - 12,
+        top: 12,
+        bottom: h - 28,
+      };
+    }
+
+    function drawChart() {
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      const ctx = canvas.getContext("2d");
+      ctx.scale(dpr, dpr);
+
+      const w = rect.width;
+      const h = rect.height;
+      ctx.clearRect(0, 0, w, h);
+
+      const b = getPlotBounds(w, h);
+      const pw = b.right - b.left;
+      const ph = b.bottom - b.top;
+
+      // Horizontal dashed gridlines & Y-axis ticks (0, 2, 4, 6, 8, 10)
+      const yTicks = [0, 2, 4, 6, 8, 10];
+      ctx.font = "12px ui-sans-serif, system-ui, sans-serif";
+      ctx.fillStyle = "#64748b";
+      ctx.textAlign = "right";
+      ctx.textBaseline = "middle";
+
+      yTicks.forEach((val) => {
+        const y = b.bottom - (val / MAX_VALUE) * ph;
+        ctx.save();
+        ctx.strokeStyle = "#e2e8f0";
+        ctx.setLineDash([4, 4]);
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(b.left, y);
+        ctx.lineTo(b.right, y);
+        ctx.stroke();
+        ctx.restore();
+        ctx.fillText(String(val), b.left - 8, y);
+      });
+
+      if (historyData.length === 0) return;
+
+      const count = historyData.length;
+      const xForIndex = (idx) =>
+        count === 1 ? b.left + pw / 2 : b.left + (idx / (count - 1)) * pw;
+      const yForValue = (val) => b.bottom - (val / MAX_VALUE) * ph;
+
+      // X-axis time labels
+      ctx.textAlign = "center";
+      ctx.textBaseline = "top";
+      const step = Math.max(1, Math.ceil(count / 7));
+      for (let i = 0; i < count; i += step) {
+        const x = xForIndex(i);
+        ctx.fillText(historyData[i].time, x, b.bottom + 8);
+      }
+
+      // Hover vertical guide line
+      if (hoverIndex !== null && hoverIndex >= 0 && hoverIndex < count) {
+        const hx = xForIndex(hoverIndex);
+        ctx.save();
+        ctx.strokeStyle = "#cbd5e1";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(hx, b.top);
+        ctx.lineTo(hx, b.bottom);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Draw Lines for each limb
+      LIMBS.forEach((limb) => {
+        const isHighlighted = highlightedKey === limb.key;
+        const isDimmed = highlightedKey !== null && !isHighlighted;
+
+        ctx.save();
+        ctx.strokeStyle = limb.color;
+        ctx.lineWidth = isHighlighted ? 3 : 2;
+        ctx.globalAlpha = isDimmed ? 0.25 : 1;
+        ctx.lineJoin = "round";
+        ctx.lineCap = "round";
+
+        ctx.beginPath();
+        historyData.forEach((pt, idx) => {
+          const x = xForIndex(idx);
+          const y = yForValue(Number(pt[limb.key]));
+          if (idx === 0) {
+            ctx.moveTo(x, y);
+          } else {
+            ctx.lineTo(x, y);
+          }
+        });
+        ctx.stroke();
+
+        // Active dot on hover
+        if (!isDimmed && hoverIndex !== null && hoverIndex >= 0 && hoverIndex < count) {
+          const hx = xForIndex(hoverIndex);
+          const hy = yForValue(Number(historyData[hoverIndex][limb.key]));
+          ctx.beginPath();
+          ctx.arc(hx, hy, isHighlighted ? 5 : 4, 0, Math.PI * 2);
+          ctx.fillStyle = limb.color;
+          ctx.fill();
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = "#ffffff";
+          ctx.stroke();
+        }
+        ctx.restore();
+      });
+    }
+
+    canvas.addEventListener("mousemove", (e) => {
+      if (historyData.length === 0) return;
+      const rect = canvas.getBoundingClientRect();
+      const b = getPlotBounds(rect.width, rect.height);
+      const mx = e.clientX - rect.left;
+      if (mx < b.left || mx > b.right) {
+        hoverIndex = null;
+        tooltip.style.display = "none";
+        drawChart();
+        return;
+      }
+      const ratio = (mx - b.left) / Math.max(1, b.right - b.left);
+      hoverIndex = Math.min(
+        historyData.length - 1,
+        Math.max(0, Math.round(ratio * (historyData.length - 1)))
+      );
+
+      const pt = historyData[hoverIndex];
+      tooltip.innerHTML = `
+        <div class="chart-tooltip-time">${pt.time}</div>
+        ${LIMBS.map(
+          (l) => `
+          <div class="chart-tooltip-row">
+            <span style="color:${l.color};font-weight:500">${l.label}</span>
+            <span style="font-family:var(--font-mono)">${Number(pt[l.key]).toFixed(2)} m/s²</span>
+          </div>`
+        ).join("")}
+      `;
+      tooltip.style.display = "block";
+      const tx = Math.min(rect.width - 175, Math.max(10, mx + 12));
+      tooltip.style.left = `${tx}px`;
+      tooltip.style.top = `16px`;
+      drawChart();
+    });
+
+    canvas.addEventListener("mouseleave", () => {
+      hoverIndex = null;
+      tooltip.style.display = "none";
+      drawChart();
+    });
+
+    // Data Sampling Loop
+    function sampleTick() {
+      if (!isRunning) return;
+      const point = { time: formatTime(new Date()) };
+      LIMBS.forEach((limb) => {
+        point[limb.key] = generateVibrationValue();
+      });
+      historyData.push(point);
+      if (historyData.length > MAX_HISTORY_POINTS) {
+        historyData = historyData.slice(-MAX_HISTORY_POINTS);
+      }
+      updateDashboardUI();
+    }
+
+    setInterval(sampleTick, 1000);
+
+    // Controls: Start / Stop / Reset
+    const toggleRunBtn = document.getElementById("toggleRunBtn");
+    const toggleRunText = document.getElementById("toggleRunText");
+    const pauseIcon = document.getElementById("pauseIcon");
+    const playIcon = document.getElementById("playIcon");
+
+    toggleRunBtn.addEventListener("click", () => {
+      isRunning = !isRunning;
+      if (isRunning) {
+        toggleRunBtn.className = "btn btn-warning";
+        toggleRunBtn.setAttribute("aria-label", "Tạm dừng giám sát");
+        toggleRunText.textContent = "Tạm dừng";
+        pauseIcon.classList.remove("hidden");
+        playIcon.classList.add("hidden");
+      } else {
+        toggleRunBtn.className = "btn btn-safe";
+        toggleRunBtn.setAttribute("aria-label", "Bắt đầu giám sát");
+        toggleRunText.textContent = "Bắt đầu";
+        pauseIcon.classList.add("hidden");
+        playIcon.classList.remove("hidden");
+      }
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      historyData = [];
+      hoverIndex = null;
+      tooltip.style.display = "none";
+      updateDashboardUI();
+    });
+
+    // Sidebar Toggle & Hash Routing
+    const sidebar = document.getElementById("sidebar");
+    document.getElementById("sidebarTrigger").addEventListener("click", () => {
+      sidebar.classList.toggle("collapsed");
+      setTimeout(drawChart, 220);
+    });
+
+    function isCurrentUserPregnantWoman() {
+      const sess = getSupaSession();
+      if (!sess || !sess.user) return false;
+      const role = (sess.user.user_metadata && sess.user.user_metadata.role) || "Phụ nữ mang thai";
+      return role === "Phụ nữ mang thai";
+    }
+
+    function navigateTo(route) {
+      if (route === "pregnancy" && !isCurrentUserPregnantWoman()) {
+        route = "account";
+        window.location.hash = "#/account";
+      }
+      currentRoute = route;
+      document.querySelectorAll(".sidebar-link").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.route === route);
+      });
+
+      document.getElementById("view-main").classList.toggle("hidden", route !== "main");
+      document.getElementById("view-history").classList.toggle("hidden", route !== "history");
+      document.getElementById("view-pregnancy").classList.toggle("hidden", route !== "pregnancy");
+      document.getElementById("view-chat").classList.toggle("hidden", route !== "chat");
+      document.getElementById("view-account").classList.toggle("hidden", route !== "account");
+
+      const activeView = document.getElementById(`view-${route}`);
+      if (activeView) {
+        activeView.style.animation = "none";
+        void activeView.offsetWidth;
+        activeView.style.animation = "";
+      }
+
+      if (route === "main") {
+        document.title = "Giám sát Độ rung Tay & Chân";
+        document.getElementById("mainChartAnchor").appendChild(sharedChartCard);
+        drawChart();
+      } else if (route === "history") {
+        document.title = "Lịch sử Độ rung — Giám sát Độ rung Cơ thể";
+        document.getElementById("historyChartAnchor").appendChild(sharedChartCard);
+        drawChart();
+      } else if (route === "pregnancy") {
+        document.title = "Giám sát Tâm lý Thai kì — Giám sát Độ rung Cơ thể";
+        renderPregnancyMentalHealthView();
+      } else if (route === "chat") {
+        document.title = "Tư vấn Bác sĩ — Giám sát Độ rung Cơ thể";
+      } else if (route === "account") {
+        document.title = "Tài khoản — Giám sát Độ rung Cơ thể";
+        renderAccountState();
+      }
+    }
+
+    document.querySelectorAll(".sidebar-link").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const route = btn.dataset.route;
+        window.location.hash = route === "main" ? "#/" : `#/${route}`;
+        navigateTo(route);
+      });
+    });
+
+    window.addEventListener("hashchange", () => {
+      const h = window.location.hash;
+      if (h === "#/history") navigateTo("history");
+      else if (h === "#/pregnancy") navigateTo("pregnancy");
+      else if (h === "#/chat") navigateTo("chat");
+      else if (h === "#/account") navigateTo("account");
+      else navigateTo("main");
+    });
+
+    // Supabase Auth Logic (connected to project vhkvnrgoonqmedapejwd)
+    const SUPABASE_URL = "https://vhkvnrgoonqmedapejwd.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_bcAGO9QxW32a7dB1oyQNZA_ktGzKs4A";
+    const STORAGE_SESSION_KEY = "hhm_supabase_session";
+    const STORAGE_LOCAL_USERS_KEY = "hhm_supabase_demo_users";
+
+    function getLocalCachedUsers() {
+      try {
+        const raw = localStorage.getItem(STORAGE_LOCAL_USERS_KEY);
+        return raw ? JSON.parse(raw) : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveLocalCachedUser(user) {
+      const list = getLocalCachedUsers().filter((u) => u.email !== user.email);
+      localStorage.setItem(STORAGE_LOCAL_USERS_KEY, JSON.stringify([...list, user]));
+    }
+
+    function buildPublicHeaders() {
+      const headers = {
+        "Content-Type": "application/json",
+        apikey: SUPABASE_ANON_KEY,
+      };
+      if (SUPABASE_ANON_KEY.startsWith("eyJ")) {
+        headers.Authorization = `Bearer ${SUPABASE_ANON_KEY}`;
+      }
+      return headers;
+    }
+
+    function getSupaSession() {
+      try {
+        const raw = localStorage.getItem(STORAGE_SESSION_KEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch {
+        return null;
+      }
+    }
+
+    function setSupaSession(sess) {
+      if (sess) localStorage.setItem(STORAGE_SESSION_KEY, JSON.stringify(sess));
+      else localStorage.removeItem(STORAGE_SESSION_KEY);
+      renderAccountState();
+      checkAndShowDailyMoodModal();
+    }
+
+    function showAccountAlert(type, text) {
+      const el = document.getElementById("accountAlert");
+      if (!text) {
+        el.className = "alert-box hidden";
+        el.textContent = "";
+        return;
+      }
+      el.className = `alert-box ${type}`;
+      el.textContent = text;
+    }
+
+    function renderAccountState() {
+      const sess = getSupaSession();
+      const topbarAuth = document.getElementById("topbarAuth");
+      const loggedInEl = document.getElementById("accountLoggedIn");
+      const loggedOutEl = document.getElementById("accountLoggedOut");
+      const sidebarPregnancyItem = document.getElementById("sidebarPregnancyItem");
+
+      if (sess && sess.user) {
+        const u = sess.user;
+        const name = (u.user_metadata && u.user_metadata.full_name) || (u.email ? u.email.split("@")[0] : "Người dùng");
+        const role = (u.user_metadata && u.user_metadata.role) || "Phụ nữ mang thai";
+        const initial = name.charAt(0).toUpperCase();
+
+        // Chỉ hiện mục "Giám sát tâm lý thai kì" khi tài khoản là "Phụ nữ mang thai"
+        const isPregnant = role === "Phụ nữ mang thai";
+        sidebarPregnancyItem.classList.toggle("hidden", !isPregnant);
+        if (!isPregnant && currentRoute === "pregnancy") {
+          navigateTo("account");
+        }
+
+        topbarAuth.innerHTML = `
+          <button type="button" class="topbar-user-btn" id="topbarProfileBtn">
+            <span class="topbar-avatar">${initial}</span>
+            <span>${name}</span>
+          </button>
+          <button type="button" class="topbar-logout-btn" id="topbarLogoutBtn">Đăng xuất</button>
+        `;
+        document.getElementById("topbarProfileBtn").onclick = () => {
+          window.location.hash = "#/account";
+          navigateTo("account");
+        };
+        document.getElementById("topbarLogoutBtn").onclick = () => handleSignOut();
+
+        loggedInEl.classList.remove("hidden");
+        loggedOutEl.classList.add("hidden");
+
+        document.getElementById("profileAvatar").textContent = initial;
+        document.getElementById("profileDisplayName").textContent = name;
+        document.getElementById("profileDisplayEmail").textContent = u.email;
+        document.getElementById("profileDisplayRole").textContent = role;
+        document.getElementById("profileUid").textContent = u.id;
+        document.getElementById("profileVerifiedEmail").textContent = u.email;
+        document.getElementById("profileCreatedAt").textContent = new Date(
+          u.created_at || Date.now()
+        ).toLocaleDateString("vi-VN");
+        document.getElementById("inputProfileName").value = name;
+        document.getElementById("inputProfileRole").value = role;
+      } else {
+        topbarAuth.innerHTML = `
+          <button type="button" class="topbar-login-btn" id="topbarLoginBtn">
+            Đăng ký
+          </button>
+        `;
+        document.getElementById("topbarLoginBtn").onclick = () => {
+          showAuthForm("register");
+          window.location.hash = "#/account";
+          navigateTo("account");
+        };
+
+        loggedInEl.classList.add("hidden");
+        loggedOutEl.classList.remove("hidden");
+        sidebarPregnancyItem.classList.add("hidden");
+      }
+    }
+
+    function showAuthForm(formName) {
+      document.getElementById("formRegister").classList.toggle("hidden", formName !== "register");
+      document.getElementById("formLogin").classList.toggle("hidden", formName !== "login");
+      document.getElementById("formForgot").classList.toggle("hidden", formName !== "forgot");
+      const mapId = {
+        register: "formRegister",
+        login: "formLogin",
+        forgot: "formForgot",
+      }[formName];
+      const activeForm = mapId ? document.getElementById(mapId) : null;
+      if (activeForm) {
+        activeForm.style.animation = "none";
+        void activeForm.offsetWidth;
+        activeForm.style.animation = "";
+      }
+      showAccountAlert(null, "");
+    }
+
+    async function handleSignOut() {
+      const sess = getSupaSession();
+      if (
+        sess &&
+        sess.access_token &&
+        !sess.access_token.startsWith("demo_") &&
+        !sess.access_token.startsWith("supa_session_")
+      ) {
+        try {
+          await fetch(`${SUPABASE_URL}/auth/v1/logout`, {
+            method: "POST",
+            headers: {
+              apikey: SUPABASE_ANON_KEY,
+              Authorization: `Bearer ${sess.access_token}`,
+            },
+          });
+        } catch {}
+      }
+      setSupaSession(null);
+      showAuthForm("register");
+      showAccountAlert("success", "Đã đăng xuất khỏi tài khoản.");
+    }
+
+    function translateSupabaseError(rawMsg) {
+      const msg = String(rawMsg || "").trim();
+      if (!msg) return "Đã xảy ra lỗi. Vui lòng thử lại.";
+      if (/user already registered|already exists/i.test(msg)) {
+        return "Email này đã được đăng ký. Vui lòng bấm 'Bạn đã có tài khoản?' để đăng nhập.";
+      }
+      if (/invalid login credentials/i.test(msg)) {
+        return "Email hoặc mật khẩu không chính xác.";
+      }
+      if (/email not confirmed/i.test(msg)) {
+        return "Email chưa được xác nhận trên Supabase.";
+      }
+      if (/password should be at least/i.test(msg)) {
+        return "Mật khẩu phải có ít nhất 6 ký tự.";
+      }
+      return msg;
+    }
+
+    document.getElementById("linkToLogin").addEventListener("click", () => showAuthForm("login"));
+    document.getElementById("linkToForgot").addEventListener("click", () => showAuthForm("forgot"));
+    document.getElementById("linkToRegisterFromLogin").addEventListener("click", () => showAuthForm("register"));
+    document.getElementById("linkBackToLogin").addEventListener("click", () => showAuthForm("login"));
+
+    // Register handler
+    document.getElementById("formRegister").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const fullName = document.getElementById("regName").value.trim();
+      const role = document.getElementById("regRole").value;
+      const email = document.getElementById("regEmail").value.trim().toLowerCase();
+      const password = document.getElementById("regPassword").value;
+      const confirm = document.getElementById("regConfirm").value;
+
+      if (!fullName) {
+        showAccountAlert("error", "Vui lòng nhập họ và tên của bạn.");
+        return;
+      }
+      if (!role) {
+        showAccountAlert("error", "Vui lòng chọn mục 'Bạn là ai?'.");
+        return;
+      }
+      if (password.length < 6) {
+        showAccountAlert("error", "Mật khẩu phải có ít nhất 6 ký tự.");
+        return;
+      }
+      if (password !== confirm) {
+        showAccountAlert("error", "Mật khẩu xác nhận không khớp.");
+        return;
+      }
+
+      const existingLocal = getLocalCachedUsers().find((u) => u.email === email);
+      if (existingLocal) {
+        showAccountAlert(
+          "error",
+          "Email này đã được đăng ký. Vui lòng bấm 'Bạn đã có tài khoản?' để đăng nhập."
+        );
+        return;
+      }
+
+      let remoteUser = null;
+      let remoteToken = null;
+      let remoteRefresh = null;
+
+      try {
+        const res = await fetch(`${SUPABASE_URL}/auth/v1/signup`, {
+          method: "POST",
+          headers: buildPublicHeaders(),
+          body: JSON.stringify({
+            email,
+            password,
+            data: { full_name: fullName, role },
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          const errMsg = String(data.msg || data.error_description || data.message || "");
+          if (/user already registered|already exists/i.test(errMsg)) {
+            showAccountAlert("error", translateSupabaseError(errMsg));
+            return;
+          }
+        } else {
+          remoteUser = data.user || data;
+          remoteToken = data.access_token;
+          remoteRefresh = data.refresh_token;
+        }
+      } catch {
+        // Nếu mất kết nối mạng hoặc vượt giới hạn gửi mail của Supabase, vẫn cho phép tạo phiên cục bộ
+      }
+
+      const uid = (remoteUser && remoteUser.id) || "usr_" + Math.random().toString(36).slice(2, 11);
+      const createdAt = (remoteUser && remoteUser.created_at) || new Date().toISOString();
+
+      saveLocalCachedUser({
+        id: uid,
+        email,
+        password,
+        full_name: fullName,
+        role,
+        created_at: createdAt,
+      });
+
+      document.getElementById("regPassword").value = "";
+      document.getElementById("regConfirm").value = "";
+
+      setSupaSession({
+        access_token: remoteToken || `supa_session_${uid}`,
+        refresh_token: remoteRefresh,
+        user: {
+          ...(remoteUser || {}),
+          id: uid,
+          email: (remoteUser && remoteUser.email) || email,
+          user_metadata: {
+            ...((remoteUser && remoteUser.user_metadata) || {}),
+            full_name: fullName,
+            role,
+          },
+          created_at: createdAt,
+        },
+        mode: "supabase",
+      });
+      showAccountAlert("success", "Tạo tài khoản và đăng nhập thành công!");
+    });
+
+    // Login handler
+    document.getElementById("formLogin").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const email = document.getElementById("loginEmail").value.trim().toLowerCase();
+      const password = document.getElementById("loginPassword").value;
+      const cachedAccount = getLocalCachedUsers().find((u) => u.email === email);
+
+      try {
+        const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
+          method: "POST",
+          headers: buildPublicHeaders(),
+          body: JSON.stringify({ email, password }),
+        });
+        const data = await res.json();
+
+        if (res.ok && data.access_token) {
+          const rawUser = data.user || {};
+          const resolvedName =
+            (rawUser.user_metadata && rawUser.user_metadata.full_name) ||
+            (cachedAccount && cachedAccount.full_name) ||
+            email.split("@")[0];
+          const resolvedRole =
+            (rawUser.user_metadata && rawUser.user_metadata.role) ||
+            (cachedAccount && cachedAccount.role) ||
+            "Phụ nữ mang thai";
+          const userObj = {
+            ...rawUser,
+            email: rawUser.email || email,
+            user_metadata: {
+              ...(rawUser.user_metadata || {}),
+              full_name: resolvedName,
+              role: resolvedRole,
+            },
+          };
+
+          saveLocalCachedUser({
+            id: userObj.id,
+            email: userObj.email,
+            password,
+            full_name: resolvedName,
+            role: resolvedRole,
+            created_at: userObj.created_at || new Date().toISOString(),
+          });
+
+          document.getElementById("loginPassword").value = "";
+          setSupaSession({
+            access_token: data.access_token,
+            refresh_token: data.refresh_token,
+            user: userObj,
+            mode: "supabase",
+          });
+          showAccountAlert("success", "Đăng nhập thành công!");
+          return;
+        }
+
+        if (cachedAccount) {
+          if (cachedAccount.password !== password) {
+            showAccountAlert("error", "Mật khẩu không chính xác. Vui lòng kiểm tra lại.");
+            return;
+          }
+          document.getElementById("loginPassword").value = "";
+          setSupaSession({
+            access_token: `supa_session_${cachedAccount.id}`,
+            user: {
+              id: cachedAccount.id,
+              email: cachedAccount.email,
+              user_metadata: {
+                full_name: cachedAccount.full_name,
+                role: cachedAccount.role,
+              },
+              created_at: cachedAccount.created_at,
+            },
+            mode: "supabase",
+          });
+          showAccountAlert("success", "Đăng nhập thành công!");
+          return;
+        }
+
+        showAccountAlert(
+          "error",
+          translateSupabaseError(data.msg || data.error_description || data.message || "")
+        );
+      } catch {
+        if (cachedAccount && cachedAccount.password === password) {
+          document.getElementById("loginPassword").value = "";
+          setSupaSession({
+            access_token: `supa_session_${cachedAccount.id}`,
+            user: {
+              id: cachedAccount.id,
+              email: cachedAccount.email,
+              user_metadata: {
+                full_name: cachedAccount.full_name,
+                role: cachedAccount.role,
+              },
+              created_at: cachedAccount.created_at,
+            },
+            mode: "supabase",
+          });
+          showAccountAlert("success", "Đăng nhập thành công!");
+          return;
+        }
+        showAccountAlert("error", "Email hoặc mật khẩu không chính xác.");
+      }
+    });
+
+    // Forgot password handler
+    document.getElementById("formForgot").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const email = document.getElementById("forgotEmail").value.trim().toLowerCase();
+      try {
+        await fetch(`${SUPABASE_URL}/auth/v1/recover`, {
+          method: "POST",
+          headers: buildPublicHeaders(),
+          body: JSON.stringify({ email }),
+        });
+      } catch {}
+      showAccountAlert("success", `Đã gửi liên kết đặt lại mật khẩu tới ${email}.`);
+    });
+
+    // Update profile handler
+    document.getElementById("formUpdateProfile").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const sess = getSupaSession();
+      if (!sess) return;
+      const fullName = document.getElementById("inputProfileName").value.trim();
+      const role = document.getElementById("inputProfileRole").value;
+      const newPass = document.getElementById("inputNewPassword").value.trim();
+      if (newPass && newPass.length < 6) {
+        showAccountAlert("error", "Mật khẩu mới phải có ít nhất 6 ký tự.");
+        return;
+      }
+
+      const existingCached = getLocalCachedUsers().find(
+        (u) => u.email === sess.user.email || u.id === sess.user.id
+      );
+      saveLocalCachedUser({
+        id: sess.user.id,
+        email: sess.user.email,
+        password: newPass || (existingCached && existingCached.password) || "password123",
+        full_name: fullName,
+        role,
+        created_at: sess.user.created_at,
+      });
+
+      if (
+        sess.access_token &&
+        !sess.access_token.startsWith("demo_") &&
+        !sess.access_token.startsWith("supa_session_")
+      ) {
+        try {
+          const body = {
+            data: { ...sess.user.user_metadata, full_name: fullName, role },
+          };
+          if (newPass) body.password = newPass;
+
+          await fetch(`${SUPABASE_URL}/auth/v1/user`, {
+            method: "PUT",
+            headers: {
+              "Content-Type": "application/json",
+              apikey: SUPABASE_ANON_KEY,
+              Authorization: `Bearer ${sess.access_token}`,
+            },
+            body: JSON.stringify(body),
+          });
+        } catch {}
+      }
+
+      sess.user.user_metadata = { ...sess.user.user_metadata, full_name: fullName, role };
+      document.getElementById("inputNewPassword").value = "";
+      setSupaSession(sess);
+      showAccountAlert("success", "Đã cập nhật thông tin tài khoản thành công!");
+    });
+
+    // Logout button in Account page
+    document.getElementById("btnLogoutMain").addEventListener("click", () => handleSignOut());
+
+    // Daily Mood Check-in Logic (4 Illustrated Choices — Once per day when logged in)
+    const MOOD_STORAGE_PREFIX = "hhm_daily_mood_";
+    const MOOD_OPTIONS = [
+      {
+        key: "vui-ve",
+        label: "Vui vẻ",
+        emoji: "😊",
+        desc: "Tinh thần thoải mái, tràn đầy năng lượng",
+        svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" x2="9.01" y1="9" y2="9"/><line x1="15" x2="15.01" y1="9" y2="9"/></svg>`,
+      },
+      {
+        key: "met-moi",
+        label: "Mệt mỏi",
+        emoji: "😴",
+        desc: "Cơ thể hơi uể oải, cần nghỉ ngơi thêm",
+        svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="16" height="10" x="2" y="7" rx="2" ry="2"/><line x1="22" x2="22" y1="11" y2="13"/><line x1="6" x2="6" y1="11" y2="13"/></svg>`,
+      },
+      {
+        key: "nhay-cam",
+        label: "Nhạy cảm",
+        emoji: "🥺",
+        desc: "Dễ xúc động, cần sự quan tâm nhẹ nhàng",
+        svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>`,
+      },
+      {
+        key: "hao-huc",
+        label: "Háo hức",
+        emoji: "🤩",
+        desc: "Mong chờ, phấn chấn và nhiều hứng khởi",
+        svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/></svg>`,
+      },
+    ];
+
+    let selectedMoodKey = null;
+
+    function getTodayDateKey() {
+      const now = new Date();
+      const year = now.getFullYear();
+      const month = String(now.getMonth() + 1).padStart(2, "0");
+      const day = String(now.getDate()).padStart(2, "0");
+      return `${year}-${month}-${day}`;
+    }
+
+    function getUserMoodStorageKey(user) {
+      const key = (user && (user.email || user.id)) ? String(user.email || user.id).trim().toLowerCase() : "";
+      return key ? `${MOOD_STORAGE_PREFIX}${key}` : "";
+    }
+
+    function getTodayMoodEntryForUser(user) {
+      const storageKey = getUserMoodStorageKey(user);
+      if (!storageKey) return null;
+      try {
+        const raw = localStorage.getItem(storageKey);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.date === getTodayDateKey() && parsed.moodKey && parsed.moodLabel) {
+          return parsed;
+        }
+        return null;
+      } catch {
+        return null;
+      }
+    }
+
+    function saveTodayMoodEntryForUser(user, moodKey) {
+      const storageKey = getUserMoodStorageKey(user);
+      if (!storageKey) return;
+      const opt = MOOD_OPTIONS.find((o) => o.key === moodKey) || MOOD_OPTIONS[0];
+      const entry = {
+        date: getTodayDateKey(),
+        moodKey: opt.key,
+        moodLabel: opt.label,
+        updatedAt: new Date().toISOString(),
+      };
+      localStorage.setItem(storageKey, JSON.stringify(entry));
+    }
+
+    const moodChoicesGrid = document.getElementById("moodChoicesGrid");
+    const moodConfirmBtn = document.getElementById("moodConfirmBtn");
+    const dailyMoodModal = document.getElementById("dailyMoodModal");
+    const moodFormContent = document.getElementById("moodFormContent");
+    const moodSuccessContent = document.getElementById("moodSuccessContent");
+
+    MOOD_OPTIONS.forEach((opt) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "mood-choice-btn";
+      btn.dataset.mood = opt.key;
+      btn.setAttribute("aria-label", opt.label);
+      btn.innerHTML = `
+        <div class="mood-choice-icon" role="img" aria-label="${opt.label}">${opt.emoji}</div>
+        <div style="flex:1;min-width:0">
+          <div class="mood-choice-title-row">
+            <span>${opt.label}</span>
+            ${opt.svg}
+          </div>
+          <p class="mood-choice-desc">${opt.desc}</p>
+        </div>
+      `;
+      btn.addEventListener("click", () => {
+        selectedMoodKey = opt.key;
+        updateMoodChoiceSelectionUI();
+      });
+      moodChoicesGrid.appendChild(btn);
+    });
+
+    function updateMoodChoiceSelectionUI() {
+      moodChoicesGrid.querySelectorAll(".mood-choice-btn").forEach((btn) => {
+        const active = btn.dataset.mood === selectedMoodKey;
+        btn.classList.toggle("active", active);
+        btn.setAttribute("aria-pressed", String(active));
+      });
+      if (selectedMoodKey) {
+        moodConfirmBtn.disabled = false;
+        moodConfirmBtn.style.opacity = "1";
+        moodConfirmBtn.style.cursor = "pointer";
+      } else {
+        moodConfirmBtn.disabled = true;
+        moodConfirmBtn.style.opacity = "0.5";
+        moodConfirmBtn.style.cursor = "not-allowed";
+      }
+    }
+
+    function checkAndShowDailyMoodModal() {
+      const sess = getSupaSession();
+      if (!sess || !sess.user) {
+        dailyMoodModal.classList.add("hidden");
+        return;
+      }
+      const existing = getTodayMoodEntryForUser(sess.user);
+      if (!existing) {
+        selectedMoodKey = null;
+        updateMoodChoiceSelectionUI();
+        moodFormContent.classList.remove("hidden");
+        moodSuccessContent.classList.add("hidden");
+        dailyMoodModal.classList.remove("hidden");
+      } else {
+        dailyMoodModal.classList.add("hidden");
+      }
+    }
+
+    moodConfirmBtn.addEventListener("click", () => {
+      const sess = getSupaSession();
+      if (!sess || !sess.user || !selectedMoodKey) return;
+      const opt = MOOD_OPTIONS.find((o) => o.key === selectedMoodKey) || MOOD_OPTIONS[0];
+      saveTodayMoodEntryForUser(sess.user, opt.key);
+      document.getElementById("moodSuccessSub").textContent =
+        `Hệ thống đã ghi nhận cảm xúc hôm nay của bạn: ${opt.emoji} ${opt.label}.`;
+      moodFormContent.classList.add("hidden");
+      moodSuccessContent.classList.remove("hidden");
+      setTimeout(() => {
+        dailyMoodModal.classList.add("hidden");
+        if (currentRoute === "pregnancy") {
+          renderPregnancyMentalHealthView();
+        }
+      }, 900);
+    });
+
+    // Pregnancy View Logic (3 Columns: StO2, tHb & ΔHbO2/ΔHb, Early Warning Status)
+    const PERSONAL_BASELINE_STO2 = 72.0;
+    let pregTickCount = 0;
+    let pregSeries = [];
+
+    function initPregSeries() {
+      const now = Date.now();
+      pregSeries = [];
+      for (let i = 7; i >= 0; i--) {
+        const d = new Date(now - i * 2000);
+        const wave = Math.sin(i * 0.6);
+        pregSeries.push({
+          time: formatTime(d),
+          stO2: Number((73.4 + wave * 1.5 + (Math.random() - 0.5) * 0.7).toFixed(1)),
+          tHb: Number((12.42 + Math.cos(i * 0.5) * 0.3 + (Math.random() - 0.5) * 0.14).toFixed(2)),
+          deltaHbO2: Number((1.18 + wave * 0.42 + (Math.random() - 0.5) * 0.18).toFixed(2)),
+          deltaHb: Number((-0.44 - wave * 0.24 + (Math.random() - 0.5) * 0.14).toFixed(2)),
+        });
+      }
+    }
+    initPregSeries();
+
+    function renderPregnancyMentalHealthView() {
+      const latest = pregSeries[pregSeries.length - 1] || {
+        time: formatTime(new Date()),
+        stO2: 73.5,
+        tHb: 12.45,
+        deltaHbO2: 1.24,
+        deltaHb: -0.45,
+      };
+
+      const stO2El = document.getElementById("pregStO2Value");
+      if (!stO2El) return;
+
+      stO2El.textContent = latest.stO2.toFixed(1);
+      document.getElementById("pregStO2Bar").style.width = `${Math.min(100, Math.max(0, latest.stO2))}%`;
+
+      const diff = Number((latest.stO2 - PERSONAL_BASELINE_STO2).toFixed(1));
+      const trendEl = document.getElementById("pregStO2Trend");
+      if (diff >= 0) {
+        trendEl.textContent = `▲ +${diff.toFixed(1)}% (Tăng)`;
+        trendEl.style.color = "var(--safe)";
+      } else {
+        trendEl.textContent = `▼ ${diff.toFixed(1)}% (Giảm)`;
+        trendEl.style.color = "var(--warning)";
+      }
+
+      document.getElementById("pregTHbValue").textContent = latest.tHb.toFixed(2);
+      document.getElementById("pregDeltaHbO2Value").textContent =
+        latest.deltaHbO2 >= 0 ? `+${latest.deltaHbO2.toFixed(2)}` : latest.deltaHbO2.toFixed(2);
+      document.getElementById("pregDeltaHbValue").textContent =
+        latest.deltaHb >= 0 ? `+${latest.deltaHb.toFixed(2)}` : latest.deltaHb.toFixed(2);
+
+      const seriesListEl = document.getElementById("pregHemodynamicSeriesList");
+      seriesListEl.innerHTML = pregSeries
+        .slice()
+        .reverse()
+        .map(
+          (pt) => `
+          <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;border-radius:0.375rem;border:1px solid var(--border);background:var(--card);padding:0.25rem 0.375rem;gap:0.25rem">
+            <span style="color:var(--muted-foreground);font-size:10px">${pt.time}</span>
+            <div style="display:flex;align-items:center;gap:0.375rem;font-size:10px">
+              <span style="font-weight:600;color:var(--card-foreground)">${pt.tHb.toFixed(2)}</span>
+              <span style="color:var(--safe)">${pt.deltaHbO2 >= 0 ? "+" + pt.deltaHbO2.toFixed(2) : pt.deltaHbO2.toFixed(2)}</span>
+              <span style="color:var(--warning)">${pt.deltaHb >= 0 ? "+" + pt.deltaHb.toFixed(2) : pt.deltaHb.toFixed(2)}</span>
+            </div>
+          </div>`
+        )
+        .join("");
+
+      const badge = document.getElementById("pregnancyStatusBadge");
+      const dot = document.getElementById("pregnancyStatusDot");
+      const txt = document.getElementById("pregnancyStatusText");
+      const summary = document.getElementById("pregStatusSummaryText");
+
+      if (latest.stO2 < 65 || latest.tHb < 11.0) {
+        badge.className = "status-badge high";
+        dot.className = "dot dot-danger";
+        txt.textContent = "Khuyến nghị kiểm tra";
+        summary.textContent =
+          "Chỉ số oxy mô hoặc nồng độ Hemoglobin thấp hơn ngưỡng an toàn. Khuyến nghị nghỉ ngơi và kiểm tra y tế chuyên sâu.";
+      } else if (latest.stO2 < 70 || latest.tHb < 11.8) {
+        badge.className = "status-badge elevated";
+        dot.className = "dot dot-warning";
+        txt.textContent = "Cần theo dõi xu hướng";
+        summary.textContent =
+          "Độ bão hòa oxy mô hoặc tưới máu mô có dao động nhẹ so với mức nền. Tiếp tục theo dõi chuỗi thời gian.";
+      } else {
+        badge.className = "status-badge normal";
+        dot.className = "dot dot-safe";
+        txt.textContent = "Ổn định";
+        summary.textContent =
+          "Độ bão hòa oxy mô (StO₂) và tưới máu mô (tHb, ΔHbO₂, ΔHb) duy trì tốt quanh mức nền cá nhân, chưa ghi nhận nguy cơ thiếu máu.";
+      }
+
+      const now = new Date();
+      document.getElementById("pregLastMeasuredAt").textContent =
+        `${formatTime(now)} — ${now.toLocaleDateString("vi-VN")}`;
+    }
+
+    setInterval(() => {
+      if (!isRunning) return;
+      pregTickCount++;
+      const now = new Date();
+      const wave = Math.sin(pregTickCount * 0.55);
+      const stO2 = Number(
+        Math.max(62, Math.min(85, 73.5 + wave * 1.7 + (Math.random() - 0.5) * 0.9)).toFixed(1)
+      );
+      const tHb = Number(
+        Math.max(10.5, Math.min(14.5, 12.45 + Math.cos(pregTickCount * 0.45) * 0.32 + (Math.random() - 0.5) * 0.16)).toFixed(2)
+      );
+      const deltaHbO2 = Number((1.2 + wave * 0.45 + (Math.random() - 0.5) * 0.2).toFixed(2));
+      const deltaHb = Number((-0.45 - wave * 0.25 + (Math.random() - 0.5) * 0.14).toFixed(2));
+      pregSeries.push({
+        time: formatTime(now),
+        stO2,
+        tHb,
+        deltaHbO2,
+        deltaHb,
+      });
+      if (pregSeries.length > 8) pregSeries = pregSeries.slice(-8);
+      if (currentRoute === "pregnancy") {
+        renderPregnancyMentalHealthView();
+      }
+    }, 2000);
+
+    // Chat with Doctor Logic
+    const REPLIES = [
+      "Cảm ơn bạn đã liên hệ. Bạn có thể chia sẻ chỉ số độ rung đỉnh (Peak) gần nhất không?",
+      "Hãy cố gắng giữ mức tiếp xúc dưới 4.0 m/s² khi có thể. Hôm nay bạn đã sử dụng thiết bị trong bao lâu?",
+      "Dựa trên chỉ số của bạn, tôi khuyên nên nghỉ giải lao 10 phút sau mỗi giờ làm việc liên tục.",
+      "Nếu tình trạng tê hoặc châm chích vẫn tiếp diễn, vui lòng đặt lịch khám trực tiếp.",
+    ];
+
+    function nowTime() {
+      return new Date().toLocaleTimeString("vi-VN", {
+        hour: "2-digit",
+        minute: "2-digit",
+      });
+    }
+
+    const chatMessagesEl = document.getElementById("chatMessages");
+    const chatInput = document.getElementById("chatInput");
+    const chatSendBtn = document.getElementById("chatSendBtn");
+
+    function appendChatMessage(from, text, time) {
+      const row = document.createElement("div");
+      row.className = `msg-row ${from}`;
+      const bubble = document.createElement("div");
+      bubble.className = "msg-bubble";
+      const pText = document.createElement("p");
+      pText.textContent = text;
+      const pTime = document.createElement("p");
+      pTime.className = "msg-time";
+      pTime.textContent = time;
+      bubble.appendChild(pText);
+      bubble.appendChild(pTime);
+      row.appendChild(bubble);
+      chatMessagesEl.appendChild(row);
+      chatMessagesEl.scrollTo({ top: chatMessagesEl.scrollHeight, behavior: "smooth" });
+    }
+
+    appendChatMessage(
+      "doctor",
+      "Xin chào! Tôi là BS. Trần Minh, chuyên gia sức khỏe nghề nghiệp. Tôi có thể giúp gì cho bạn hôm nay?",
+      nowTime()
+    );
+
+    chatInput.addEventListener("input", () => {
+      chatSendBtn.disabled = !chatInput.value.trim();
+    });
+
+    document.getElementById("chatForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const text = chatInput.value.trim();
+      if (!text) return;
+      appendChatMessage("user", text, nowTime());
+      chatInput.value = "";
+      chatSendBtn.disabled = true;
+
+      setTimeout(() => {
+        const reply = REPLIES[Math.floor(Math.random() * REPLIES.length)];
+        appendChatMessage("doctor", reply, nowTime());
+      }, 900);
+    });
+
+    window.addEventListener("resize", drawChart);
+
+    // Initial render
+    renderAccountState();
+    checkAndShowDailyMoodModal();
+    if (window.location.hash === "#/history") navigateTo("history");
+    else if (window.location.hash === "#/pregnancy") navigateTo("pregnancy");
+    else if (window.location.hash === "#/chat") navigateTo("chat");
+    else if (window.location.hash === "#/account") navigateTo("account");
+    updateDashboardUI();
+  </script>
+</body>
+</html>
